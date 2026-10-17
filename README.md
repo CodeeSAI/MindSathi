@@ -1,105 +1,117 @@
 # 🧠 MindSathi
 ### Your Mind. Our Sathi.
 
-**An AI-powered cognitive support platform for older adults living with dementia and the people who care for them.**
+**AI-powered cognitive support for older adults and the people who care for them.**
 
-MindSathi brings together cognitive games, an AI memory companion, daily reminders, progress insights, and caregiver support in one accessible experience—designed to encourage connection, routine, and greater day-to-day independence.
+MindSathi brings cognitive activities, a conversational memory companion, everyday reminders, progress insights, and caregiver support into one accessible experience—designed to encourage connection, routine, and greater day-to-day independence.
+
+<p align="center">
+  <img src="docs/screenshots/01-login.webp" alt="MindSathi welcome and sign-in screen" width="100%">
+</p>
 
 <p align="center">
   <a href="https://github.com/CodeeSAI/MindSathi"><img src="https://img.shields.io/badge/Project-MindSathi-2E7D32?style=flat-square" alt="MindSathi project"></a>
   <img src="https://img.shields.io/badge/Web-React%20%7C%20TypeScript-3178C6?style=flat-square" alt="React and TypeScript">
+  <img src="https://img.shields.io/badge/AI-Groq%20API-F55036?style=flat-square" alt="Groq API">
   <img src="https://img.shields.io/badge/Backend-Firebase-FFCA28?style=flat-square" alt="Firebase">
-  <img src="https://img.shields.io/badge/AI-Gemini-7E57C2?style=flat-square" alt="Gemini AI">
 </p>
 
 ---
 
+## 🌿 About MindSathi
+
+Dementia can affect memory, attention, communication, and everyday routines—not only for the person experiencing it, but also for their family and caregivers. MindSathi is a digital support platform built around those daily needs.
+
+It combines approachable cognitive games, **Sahara.AI**, reminders, memory-based activities, and a caregiver experience. The goal is to make supportive routines simpler, give users engaging activities, and help caregivers see useful information in one place.
+
+> MindSathi is a supportive companion, not a diagnostic tool or a replacement for professional healthcare.
+
 ## ✨ At a glance
 
-| 🧠 Cognitive wellness | 💬 Sahara.AI | 🔔 Daily routine | 🤝 Caregiver support |
+| 🧠 Cognitive wellness | 💬 Sahara.AI | ⏰ Daily routines | 🤝 Caregiver support |
 |---|---|---|---|
-| Interactive cognitive activities | AI memory companion | Reminders for everyday tasks | Progress and safety visibility |
+| Memory and attention activities | AI-powered conversational companion | Reminders and everyday assistance | Progress, reminders, and safety visibility |
 
-**Explore:** [Features](#-what-you-can-do) · [App preview](#-inside-mindsathi) · [Technology](#-technology) · [Run locally](#-run-locally)
-
-## 🌿 What is MindSathi?
-
-MindSathi is being built to make cognitive support easier to access and easier to use. Older adults can engage with activities, receive routine reminders, and interact with **Sahara.AI** for supportive everyday assistance. Caregivers have a separate experience for checking activity, reminders, and available progress information.
-
-MindSathi is designed as a supportive companion—not a replacement for a clinician, a caregiver, or a personal care plan.
+**Jump to:** [Features](#-what-you-can-do) · [Screenshots](#-inside-mindsathi) · [How it works](#-how-the-experience-connects) · [Tech stack](#-technology) · [Setup](#-run-locally)
 
 ## 💚 What you can do
 
-### 🧩 Adaptive cognitive activities
-Short, approachable games offer practice with memory, attention, recall, recognition, and patterns. The planned experience adjusts challenge based on activity performance so sessions can remain engaging.
+### 🧩 Cognitive training games
 
-The five featured games are:
+A simple activity menu helps users choose exercises for memory, focus, recall, and reasoning. The current game collection includes:
 
-- **Memory Match** — match cards and exercise recall.
-- **Focus Finder** — find a target and practise attention.
-- **Daily Life Recall** — remember routine activities.
-- **Pattern Path** — follow patterns and build reasoning.
-- **Picture Recall** — look, remember, and recall visual details.
+- **Memory Match** — match cards and practise recall.
+- **Focus Finder** — find the target and practise attention.
+- **Daily Life Recall** — engage with prompts inspired by everyday routines.
+- **Pattern Path** — follow patterns and exercise reasoning.
+- **Picture Recall** — remember and recall visual details.
+
+The intended adaptive experience can use activity performance to help keep practice engaging. Game activity and scores should be interpreted as engagement information—not clinical evidence or a diagnosis.
 
 ### 💬 Sahara.AI — your memory companion
-Sahara.AI provides a conversational experience for everyday guidance, reminders, and gentle suggestions. The project is designed for multilingual support, including **English, Hindi, and Assamese**.
+
+Sahara.AI offers a conversational interface for everyday guidance, supportive prompts, and assistance with routines. The project is designed for multilingual access, including **English, Hindi, and Assamese**. The interface includes text conversation, voice input, read-aloud controls, and quick suggestions where configured.
 
 ### 🌱 Memory Garden
-A calm space designed to encourage personal memories and positive engagement through familiar photos, notes, and meaningful moments.
 
-### ⏰ Reminders and routines
-Support for medication and daily-activity reminders helps users and caregivers keep track of scheduled tasks. Reminder information should always be checked against the person's real care plan.
+A gentle space for meaningful memories, familiar photos, personal notes, and positive engagement. It is intended to help users return to personal moments and activities that matter to them.
+
+### 🔔 Reminders and routines
+
+Reminder features help users and caregivers keep track of scheduled activities, including medication reminders where configured. Always follow the person's actual care plan and confirm reminder details with a responsible caregiver or healthcare professional.
 
 ### 📈 Cognitive insights
-Game activity and performance can be summarized into understandable progress information and recommendations. These are supportive observations, not clinical assessments or a dementia diagnosis.
 
-### 🛟 Caregiver monitoring and safety
-The caregiver experience brings relevant information into one place, including activity progress, reminders, alerts, and safety-related controls where implemented.
+Activity history and game performance can be presented as understandable summaries to support conversations between users and caregivers. These summaries are not medical evaluations and should not be used to diagnose, treat, or predict a condition.
+
+### 🛟 Caregiver dashboard and safety hub
+
+The caregiver interface brings important information together, including patient status, reminder information, cognitive reports, and safety-related actions. Emergency alerts, calling, or location features must be tested in the intended deployment before anyone relies on them during a real emergency.
 
 ---
 
 ## 🖼️ Inside MindSathi
 
-These previews use screenshots from the project. Select a section to expand it.
+Explore actual application screens below. Select a section to expand it.
 
 <details open>
-<summary><strong>01 · Sign-in and welcome experience</strong></summary>
+<summary><strong>01 · Welcome and sign-in</strong></summary>
 
-![MindSathi sign-in screen](mindsathi-login.jpg)
+![MindSathi welcome and sign-in screen](docs/screenshots/01-login.webp)
 
-The welcome screen introduces the MindSathi identity and provides a simple sign-in flow.
+A welcoming entry point with a simple sign-in form and clear MindSathi branding.
 </details>
 
 <details>
 <summary><strong>02 · Cognitive games</strong></summary>
 
-![MindSathi cognitive games](mindsathi-games.jpg)
+![MindSathi cognitive games menu](docs/screenshots/02-cognitive-games.webp)
 
-The game menu gives users a clear choice of activities, with a short explanation of each game.
+A clear activity menu for Memory Match, Focus Finder, Daily Life Recall, Pattern Path, and Picture Recall.
 </details>
 
 <details>
-<summary><strong>03 · Sahara.AI companion</strong></summary>
+<summary><strong>03 · Sahara.AI memory companion</strong></summary>
 
-![Sahara.AI memory companion](mindsathi-sahara-ai.jpg)
+![Sahara.AI memory companion conversation](docs/screenshots/03-sahara-ai.webp)
 
-The companion interface combines text conversation, voice input, read-aloud options, and quick prompts.
+A chat experience with voice controls, read-aloud options, and quick prompts for reminders and activities.
 </details>
 
 <details>
 <summary><strong>04 · Caregiver dashboard</strong></summary>
 
-![MindSathi caregiver dashboard](mindsathi-caregiver-dashboard.jpg)
+![MindSathi caregiver dashboard](docs/screenshots/04-caregiver-dashboard.webp)
 
-A summary view brings together patient status, reminders, cognitive report information, and recent activity.
+A consolidated view of patient status, medication reminders, cognitive report information, and recent activity.
 </details>
 
 <details>
 <summary><strong>05 · Emergency and safety hub</strong></summary>
 
-![MindSathi emergency and safety hub](mindsathi-safety-hub.jpg)
+![MindSathi emergency and safety hub](docs/screenshots/05-safety-hub.webp)
 
-The safety interface presents emergency actions and a feed of safety-related alerts. Always validate integrations and alert delivery before relying on them in real situations.
+An interface for safety actions and alerts. Validate all alert delivery and emergency integrations before real-world use.
 </details>
 
 ---
@@ -108,28 +120,30 @@ The safety interface presents emergency actions and a feed of safety-related ale
 
 ```mermaid
 flowchart LR
-    A[Older Adult] --> B[MindSathi App]
-    B --> C[Cognitive Games]
+    A[Older adult] --> B[MindSathi]
+    B --> C[Cognitive games]
     B --> D[Sahara.AI]
     B --> E[Reminders]
-    C --> F[Activity & Performance]
-    D --> G[Everyday Assistance]
-    E --> H[Routine Tracking]
-    F --> I[Caregiver View]
+    C --> F[Activity insights]
+    D --> G[Everyday assistance]
+    E --> H[Routine support]
+    F --> I[Caregiver view]
     G --> I
     H --> I
 ```
 
-The intended journey is simple: **engage → receive support → track routine and activity → share useful visibility with caregivers**. Exact capabilities depend on the module and its current implementation.
+**Engage → Receive support → Maintain routines → Share useful visibility with caregivers**
+
+The diagram shows the product concept; exact behavior depends on the current implementation and enabled integrations.
 
 ## 🧰 Technology
 
-| Layer | Technologies |
+| Layer | Technology |
 |---|---|
 | Web application | React, TypeScript, Vite |
-| Caregiver mobile app | Flutter |
+| AI companion | **Groq API** |
 | Authentication and data | Firebase Authentication, Cloud Firestore |
-| AI integration | Google Gemini |
+| Caregiver mobile application | Flutter |
 | Styling and components | Tailwind CSS, Lucide |
 | Charts and visual insights | Recharts |
 
@@ -144,15 +158,15 @@ The intended journey is simple: **engage → receive support → track routine a
    cd MindSathi
    ```
 
-2. Install packages:
+2. Install dependencies:
 
    ```bash
    npm install
    ```
 
-3. Review `.env.example` and create a local `.env.local` containing the environment values required by your setup. **Never commit API keys, passwords, Firebase service credentials, or private configuration.**
+3. Review `.env.example` and create a local `.env.local` with the environment variables required by your setup. Use your own valid configuration. **Never commit API keys, passwords, Firebase service credentials, or private configuration.**
 
-4. Start the web development server:
+4. Start the development server:
 
    ```bash
    npm run dev
@@ -160,7 +174,7 @@ The intended journey is simple: **engage → receive support → track routine a
 
 5. Open the local address printed in the terminal.
 
-To check a production build:
+To create a production build:
 
 ```bash
 npm run build
@@ -170,42 +184,42 @@ npm run build
 
 ```text
 MindSathi/
-├── src/                      # React web application
-├── public/                   # Static assets
-├── flutter_caregiver_app/    # Flutter caregiver application
-├── firestore.rules           # Firestore security rules
-├── .env.example              # Environment variable template
-├── package.json
+├── src/                       # React web application
+├── public/                    # Static assets
+├── flutter_caregiver_app/     # Flutter caregiver application
+├── firestore.rules            # Firestore security rules
+├── .env.example               # Environment variable template
 └── README.md
 ```
 
 ## 🔐 Privacy, safety, and responsible use
 
-- Use synthetic data when demonstrating the app.
+- Use synthetic data for demonstrations and screenshots.
 - Never commit real patient information, API keys, access tokens, or private credentials.
-- Review authentication, database rules, and access permissions before any public deployment.
-- AI-generated responses can be incorrect and must not be treated as medical advice.
-- MindSathi is a support tool; it does not diagnose dementia or replace professional care.
-- Emergency and medication-related functions must be verified thoroughly before any real-world use.
+- Keep Groq API credentials on the server side in production; do not expose a secret API key in browser code or a public repository.
+- Review Firebase authentication, database rules, access permissions, and deployment configuration before public release.
+- AI-generated responses can be inaccurate and should not be treated as medical advice.
+- MindSathi does not diagnose dementia or replace professional healthcare.
+- Emergency and medication-related workflows must be verified thoroughly before any real-world use.
 
-## 🛣️ Where the project can grow
+## 🌱 Future directions
 
 - More personalized cognitive activities and progress views
-- Stronger offline-friendly experiences for everyday use
-- Improved accessibility and multilingual interaction
+- Improved offline-friendly access for everyday use
+- Continued multilingual and accessibility improvements
 - Clearer caregiver summaries and reminder workflows
-- More testing around privacy, reliability, and safe AI responses
+- Stronger testing for privacy, reliability, and safe AI behavior
 
 ## 🤝 Contributing
 
-Bug reports, accessibility improvements, documentation updates, and thoughtful feature suggestions are welcome. For code contributions, create a focused branch, test your changes, and open a pull request.
+Bug reports, accessibility improvements, documentation fixes, and practical feature suggestions are welcome. For code contributions, create a focused branch, test your changes, and open a pull request.
 
 ---
 
-<div align="center">
+<p align="center">
 
 **MindSathi — Your Mind. Our Sathi.**
 
 *Supporting memory, independence, and more connected caregiving.*
 
-</div>
+</p>
