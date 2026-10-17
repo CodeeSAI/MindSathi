@@ -72,7 +72,7 @@ The caregiver interface brings important information together, including patient
 
 ## 🖼️ Inside MindSathi
 
-Expand a section to view each application screen in a **larger, 960-pixel-wide gallery**.
+Expand a section to view each application screen at a comfortable size.
 
 <details open>
 <summary><strong>01 · Welcome and sign-in</strong></summary>
@@ -86,7 +86,7 @@ A welcoming entry point with a simple sign-in form and clear MindSathi branding.
 <details>
 <summary><strong>02 · Cognitive games</strong></summary>
 <p align="center">
-  <img src="docs/screenshots/02-cognitive-games.webp" alt="MindSathi cognitive games menu" width="960">
+  <img src="docs/screenshots/02-cognitive-games.webp" alt="MindSathi cognitive games menu" width="600">
 </p>
 
 A clear activity menu for Memory Match, Focus Finder, Daily Life Recall, Pattern Path, and Picture Recall.
@@ -95,7 +95,7 @@ A clear activity menu for Memory Match, Focus Finder, Daily Life Recall, Pattern
 <details>
 <summary><strong>03 · Sahara.AI memory companion</strong></summary>
 <p align="center">
-  <img src="docs/screenshots/03-sahara-ai.webp" alt="Sahara.AI memory companion conversation" width="960">
+  <img src="docs/screenshots/03-sahara-ai.webp" alt="Sahara.AI memory companion conversation" width="600">
 </p>
 
 A chat experience with voice controls, read-aloud options, and quick prompts for reminders and activities.
@@ -104,7 +104,7 @@ A chat experience with voice controls, read-aloud options, and quick prompts for
 <details>
 <summary><strong>04 · Caregiver dashboard</strong></summary>
 <p align="center">
-  <img src="docs/screenshots/04-caregiver-dashboard.webp" alt="MindSathi caregiver dashboard" width="960">
+  <img src="docs/screenshots/04-caregiver-dashboard.webp" alt="MindSathi caregiver dashboard" width="600">
 </p>
 
 A consolidated view of patient status, medication reminders, cognitive report information, and recent activity.
@@ -113,7 +113,7 @@ A consolidated view of patient status, medication reminders, cognitive report in
 <details>
 <summary><strong>05 · Emergency and safety hub</strong></summary>
 <p align="center">
-  <img src="docs/screenshots/05-safety-hub.webp" alt="MindSathi emergency and safety hub" width="960">
+  <img src="docs/screenshots/05-safety-hub.webp" alt="MindSathi emergency and safety hub" width="600">
 </p>
 
 An interface for safety actions and alerts. Validate all alert delivery and emergency integrations before real-world use.
