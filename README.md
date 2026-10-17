@@ -6,7 +6,7 @@
 MindSathi brings cognitive activities, a conversational memory companion, everyday reminders, progress insights, and caregiver support into one accessible experience—designed to encourage connection, routine, and greater day-to-day independence.
 
 <p align="center">
-  <img src="docs/screenshots/01-login.webp" alt="MindSathi welcome and sign-in screen" width="100%">
+  <img src="docs/screenshots/01-login.webp" alt="MindSathi welcome and sign-in screen" width="960">
 </p>
 
 <p align="center">
@@ -72,44 +72,49 @@ The caregiver interface brings important information together, including patient
 
 ## 🖼️ Inside MindSathi
 
-Explore actual application screens below. Select a section to expand it.
+Expand a section to view each application screen in a **larger, 960-pixel-wide gallery**.
 
 <details open>
 <summary><strong>01 · Welcome and sign-in</strong></summary>
-
-![MindSathi welcome and sign-in screen](docs/screenshots/01-login.webp)
+<p align="center">
+  <img src="docs/screenshots/01-login.webp" alt="MindSathi welcome and sign-in screen" width="960">
+</p>
 
 A welcoming entry point with a simple sign-in form and clear MindSathi branding.
 </details>
 
 <details>
 <summary><strong>02 · Cognitive games</strong></summary>
-
-![MindSathi cognitive games menu](docs/screenshots/02-cognitive-games.webp)
+<p align="center">
+  <img src="docs/screenshots/02-cognitive-games.webp" alt="MindSathi cognitive games menu" width="960">
+</p>
 
 A clear activity menu for Memory Match, Focus Finder, Daily Life Recall, Pattern Path, and Picture Recall.
 </details>
 
 <details>
 <summary><strong>03 · Sahara.AI memory companion</strong></summary>
-
-![Sahara.AI memory companion conversation](docs/screenshots/03-sahara-ai.webp)
+<p align="center">
+  <img src="docs/screenshots/03-sahara-ai.webp" alt="Sahara.AI memory companion conversation" width="960">
+</p>
 
 A chat experience with voice controls, read-aloud options, and quick prompts for reminders and activities.
 </details>
 
 <details>
 <summary><strong>04 · Caregiver dashboard</strong></summary>
-
-![MindSathi caregiver dashboard](docs/screenshots/04-caregiver-dashboard.webp)
+<p align="center">
+  <img src="docs/screenshots/04-caregiver-dashboard.webp" alt="MindSathi caregiver dashboard" width="960">
+</p>
 
 A consolidated view of patient status, medication reminders, cognitive report information, and recent activity.
 </details>
 
 <details>
 <summary><strong>05 · Emergency and safety hub</strong></summary>
-
-![MindSathi emergency and safety hub](docs/screenshots/05-safety-hub.webp)
+<p align="center">
+  <img src="docs/screenshots/05-safety-hub.webp" alt="MindSathi emergency and safety hub" width="960">
+</p>
 
 An interface for safety actions and alerts. Validate all alert delivery and emergency integrations before real-world use.
 </details>
