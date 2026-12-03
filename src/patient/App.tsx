@@ -2,7 +2,8 @@ import React, { useEffect, useRef, useState } from "react";
 import { addDoc, collection, doc, getDoc, onSnapshot, serverTimestamp, setDoc } from "firebase/firestore";
 import { auth, db } from "../firebase";
 import { useOnline } from "../useOnline";
-import { getReminderDate, readReminderSchedule, reminderScheduleData } from "../services/reminderSchedule";
+import { getReminderDate, readReminderSchedule } from "../services/reminderSchedule";
+import { applyPendingReminders, flushPatientReminders, queuePatientReminder } from "../services/patientReminderSync";
 import type { ReminderItem } from "../types";
 import { SosModal } from "../components/SosModal";
 import {
@@ -1795,7 +1796,7 @@ function Reminders({ onBack }: { onBack: () => void }) {
   useEffect(() => {
     if (!userId) return;
     return onSnapshot(doc(db, "patients", userId, "reminders", "today"), (snapshot) => {
-      setAccountReminders(readReminderSchedule(snapshot.data(), today));
+      setAccountReminders(applyPendingReminders(userId, today, readReminderSchedule(snapshot.data(), today)));
       setReady(true);
     }, () => {
       setError("Could not load your saved reminders.");
@@ -1814,15 +1815,13 @@ function Reminders({ onBack }: { onBack: () => void }) {
       }
       return;
     }
+    const selected = accountReminders[index];
+    const completed = !selected.isCompleted;
     const next = accountReminders.map((item, itemIndex) =>
-      itemIndex === index ? { ...item, isCompleted: !item.isCompleted } : item
-    );
+      itemIndex === index ? { ...item, isCompleted: completed } : item);
     setAccountReminders(next);
-    void setDoc(doc(db, "patients", userId, "reminders", "today"), {
-      ...reminderScheduleData(next, today),
-      updatedAt: serverTimestamp(),
-    }, { merge: true }).catch(() => {
-      setError("Could not save the reminder update.");
+    void queuePatientReminder(userId, today, selected.id, completed).catch(() => {
+      setError("Could not sync the reminder update. Check your connection and try again.");
     });
   }
 
@@ -2979,6 +2978,15 @@ export default function App({ practice = false, onExit, onSignOut }: {
   const home = practice ? "games" : "patient-home";
   const [screen, setScreen] = useState<Screen>(home);
   const online = useOnline();
+
+  useEffect(() => {
+    const uid = auth?.currentUser?.uid;
+    if (uid && online) {
+      void flushPatientReminders(uid).catch(() => {
+        console.warn("Pending reminder updates could not be synced.");
+      });
+    }
+  }, [online]);
 
   useEffect(() => {
     const patient = auth?.currentUser;
