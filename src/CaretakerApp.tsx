@@ -15,7 +15,6 @@ import {
   onSnapshot,
 } from "firebase/firestore";
 import { auth, db } from "./firebase";
-import { signOut } from "firebase/auth";
 
 import {
   ActiveTab,
@@ -67,7 +66,7 @@ import {
    APP
    ========================================================= */
 
-export function App() {
+export function App({ onSignOut }: { onSignOut: () => void }) {
   const [activeTab, setActiveTab] = useState<ActiveTab>("home");
 
   const [patient, setPatient] =
@@ -490,7 +489,7 @@ export function App() {
      CLEAN HOME SCREEN
      ========================================================= */
 
-  const HomeScreen = () => {
+  const renderHomeScreen = () => {
     return (
       <div className="ms-caregiver-home space-y-4 pb-20">
 
@@ -908,12 +907,13 @@ export function App() {
 
       <HeaderBar
         patientStatus={patient.status}
+        onSignOut={onSignOut}
         onTriggerSos={() =>
           setIsSosModalOpen(true)
         }
       />
 
-      <div className="flex-1 min-h-0 flex flex-col items-center justify-center p-3 sm:p-6">
+      <div className="flex-1 min-h-0 flex flex-col">
 
         <MobileFrame
           activeTab={activeTab}
@@ -923,9 +923,7 @@ export function App() {
           }
         >
 
-          {activeTab === "home" && (
-            <HomeScreen />
-          )}
+          {activeTab === "home" && renderHomeScreen()}
 
           {activeTab === "monitoring" && (
             <MonitoringView

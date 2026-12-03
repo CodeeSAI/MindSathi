@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import { useOnline } from "../useOnline";
 import { collection, doc, getDoc, getDocs, onSnapshot } from "firebase/firestore";
 import { auth, db } from "../firebase";
 import {
@@ -49,6 +50,7 @@ interface ChatMessage {
 }
 
 interface SaharaAiAssistantProps {
+  offlineOnly?: boolean;
   onNav: (screen: any) => void;
   onBack: () => void;
 }
@@ -132,7 +134,9 @@ const LANGUAGE_CONFIG: Record<
   },
 };
 
-export function SaharaAiAssistant({ onNav, onBack }: SaharaAiAssistantProps) {
+export function SaharaAiAssistant({ onNav, onBack, offlineOnly = false }: SaharaAiAssistantProps) {
+  const online = useOnline();
+  const offline = offlineOnly || !online;
   const [language, setLanguage] = useState<AssistantLanguage>("en-IN");
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [inputValue, setInputValue] = useState("");
@@ -380,6 +384,22 @@ export function SaharaAiAssistant({ onNav, onBack }: SaharaAiAssistantProps) {
 
     setMessages((prev) => [...prev, userMessage]);
     setInputValue("");
+
+    if (offline) {
+      const action = detectNavigationAction(trimmed);
+      const availableAction = offlineOnly && action?.targetScreen === "memory-garden" ? undefined : action;
+      const reply: ChatMessage = {
+        id: `guide-${Date.now()}`,
+        sender: "sahara",
+        text: availableAction
+          ? "You can open that activity while you’re offline."
+          : "I can help you get around in offline mode. Try asking for Memory Match, Picture Recall, or your reminders. AI chat is available online.",
+        timestamp: userMessage.timestamp,
+        ...availableAction,
+      };
+      setMessages((previous) => [...previous, reply]);
+      return;
+    }
 
     // Guard: daily limit, global limit, cooldown, and in-flight debounce
     const guardCheck = checkSaharaRequestAllowed();
@@ -673,15 +693,6 @@ Help with the supplied reminders, cognitive games, daily routines, and Memory Ga
 
   return (
     <div className="ms-sahara h-full flex flex-col bg-[#FFFDF1] relative overflow-hidden select-none">
-      {/* ─── STATUS BAR ─── */}
-      <div className="flex items-center justify-end px-6 pt-3 pb-1 text-xs font-semibold text-[#182019]">
-        <div className="flex gap-1.5 items-center">
-          <span>●●●</span>
-          <span>WiFi</span>
-          <span>🔋</span>
-        </div>
-      </div>
-
       {/* ─── HEADER BAR: DEEP TEAL WITH SAHARA BRANDING ─── */}
       <div className="ms-sahara-header bg-gradient-to-r from-[#2E7D73] to-[#1A5C54] px-4 pt-2 pb-3.5 rounded-b-[28px] shadow-md z-20">
         <div className="flex items-center justify-between gap-2">
@@ -706,12 +717,12 @@ Help with the supplied reminders, cognitive games, daily routines, and Memory Ga
               <div>
                 <div className="flex items-center gap-1.5">
                   <h1 className="text-white text-lg font-black tracking-tight leading-none">
-                    Sahara AI
+                    {offline ? "Sahara guide" : "Sahara AI"}
                   </h1>
-                  <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+                  <span aria-hidden="true" className={`w-2 h-2 rounded-full ${offline ? "bg-amber-300" : "bg-emerald-400 animate-pulse"}`} />
                 </div>
                 <p className="text-[#EAF5E8] text-xs font-medium mt-0.5">
-                  Your memory companion
+                  {offline ? "Offline activity guide" : "Your memory companion"}
                 </p>
               </div>
             </div>
