@@ -1,11 +1,9 @@
 import React from 'react';
-import { PatientProfile, HealthMetrics, MoodType } from '../types';
+import { PatientProfile } from '../types';
 import { Brain, ShieldCheck } from 'lucide-react';
 
 interface MonitoringViewProps {
   patient: PatientProfile;
-  metrics: HealthMetrics;
-  onUpdateMood: (mood: MoodType) => void;
 }
 
 export const MonitoringView: React.FC<MonitoringViewProps> = ({
@@ -45,7 +43,7 @@ export const MonitoringView: React.FC<MonitoringViewProps> = ({
 
           <div className="flex items-center gap-1 px-2 py-1 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-bold">
             <ShieldCheck className="w-3 h-3" />
-            SAFE
+            {patient.status === "Emergency" ? "SOS active" : "Linked"}
           </div>
 
         </div>

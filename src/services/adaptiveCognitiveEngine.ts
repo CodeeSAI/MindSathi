@@ -633,120 +633,101 @@ export type GameTelemetryInput = Omit<GameTelemetryRecord, "patientId" | "timest
 };
 
 /**
- * Offline-resilient game telemetry saving.
- * - Writes to Firestore if online.
- * - Uses clientSubmissionId as document ID for zero-duplicate idempotency.
- * - Queues to localStorage when offline and flushes upon network reconnection.
+ * Saves adaptive progress immediately, then syncs signed-in results when possible.
+ * The submission ID is stable across retries.
  */
-export async function saveGameTelemetryWithSync(
-  input: GameTelemetryInput
-): Promise<boolean> {
-  const patientId = input.patientId || auth.currentUser?.uid || "anonymous_patient";
-  const timestamp = input.timestamp || Date.now();
-  const domain =
-    input.cognitiveDomain ||
-    (input.gameId === "memory-match"
-      ? "Memory"
-      : input.gameId === "focus-finder"
-      ? "Attention"
-      : input.gameId === "daily-life-recall"
-      ? "Routine Recall"
-      : "Pattern Recognition");
+export async function saveGameTelemetryWithSync(input: GameTelemetryInput): Promise<boolean> {
+  saveDailyGameDifficulty(input.gameId, input.nextDifficultyLevel);
+
+  const patientId = auth?.currentUser?.uid;
+  if (!patientId || (input.patientId && input.patientId !== patientId)) return false;
 
   const record: GameTelemetryRecord = {
     ...input,
     patientId,
-    timestamp,
-    cognitiveDomain: domain,
+    timestamp: input.timestamp ?? Date.now(),
+    cognitiveDomain: input.cognitiveDomain || ({
+      "memory-match": "Memory",
+      "focus-finder": "Attention",
+      "daily-life-recall": "Routine Recall",
+      "pattern-path": "Pattern Recognition",
+    } as const)[input.gameId],
     completionStatus: input.completionStatus || "completed",
   };
 
-  // Update local daily difficulty cache immediately
-  saveDailyGameDifficulty(record.gameId, record.nextDifficultyLevel);
-
-  const submissionDoc = {
-    ...record,
-    completedAt: serverTimestamp(),
-  };
-
-  const isOnline = typeof navigator !== "undefined" ? navigator.onLine : true;
-
-  if (isOnline) {
-    try {
-      const docRef = doc(
-        db,
-        "patients",
-        record.patientId,
-        "gameResults",
-        record.clientSubmissionId
-      );
-      await setDoc(docRef, submissionDoc);
-      console.log(`[CognitiveEngine] Game saved to Firebase: ${record.clientSubmissionId}`);
-      // Attempt to flush any previously queued offline records
-      flushOfflineGameResults(record.patientId).catch(() => {});
-      return true;
-    } catch (err) {
-      console.warn("[CognitiveEngine] Firebase write failed, queuing locally:", err);
-    }
-  }
-
-  // Queue locally if offline or network write rejected
   try {
-    const raw = localStorage.getItem(OFFLINE_QUEUE_KEY);
-    const queue: GameTelemetryRecord[] = raw ? JSON.parse(raw) : [];
-    // Ensure no duplicates in queue
-    if (!queue.some((item) => item.clientSubmissionId === record.clientSubmissionId)) {
-      queue.push(record);
-      localStorage.setItem(OFFLINE_QUEUE_KEY, JSON.stringify(queue));
-      console.log(`[CognitiveEngine] Queued offline game record: ${record.clientSubmissionId}`);
+    const queue = readGameQueue();
+    if (!queue.some((item) => item.patientId === patientId && item.clientSubmissionId === record.clientSubmissionId)) {
+      localStorage.setItem(OFFLINE_QUEUE_KEY, JSON.stringify([...queue, record]));
     }
-  } catch (queueErr) {
-    console.error("[CognitiveEngine] Failed to write offline queue:", queueErr);
+  } catch (error) {
+    console.warn("[CognitiveEngine] Offline queue unavailable:", error);
+    try {
+      await writeGameResult(record);
+      return true;
+    } catch (writeError) {
+      console.error("[CognitiveEngine] Could not save game result:", writeError);
+      return false;
+    }
   }
 
+  if (navigator.onLine) return (await flushOfflineGameResults(patientId)) > 0;
   return false;
 }
 
-/**
- * Flushes pending offline records to Firebase without creating duplicates.
- */
-export async function flushOfflineGameResults(patientId: string): Promise<number> {
+const activeGameSyncs = new Map<string, Promise<number>>();
+
+function readGameQueue(): GameTelemetryRecord[] {
+  const value: unknown = JSON.parse(localStorage.getItem(OFFLINE_QUEUE_KEY) ?? "[]");
+  return Array.isArray(value) ? value : [];
+}
+
+function writeGameResult(record: GameTelemetryRecord) {
+  return setDoc(doc(db, "patients", record.patientId, "gameResults", record.clientSubmissionId), {
+    ...record,
+    completedAt: serverTimestamp(),
+  });
+}
+
+/** Syncs only records created by the currently authenticated patient. */
+export function flushOfflineGameResults(patientId: string): Promise<number> {
+  const existing = activeGameSyncs.get(patientId);
+  if (existing) return existing;
+
+  const sync = syncPatientGameQueue(patientId).finally(() => activeGameSyncs.delete(patientId));
+  activeGameSyncs.set(patientId, sync);
+  return sync;
+}
+
+async function syncPatientGameQueue(patientId: string): Promise<number> {
+  let count = 0;
+  const attempted = new Set<string>();
+
   try {
-    const raw = localStorage.getItem(OFFLINE_QUEUE_KEY);
-    if (!raw) return 0;
+    while (navigator.onLine && auth?.currentUser?.uid === patientId) {
+      const result = readGameQueue().find((record) =>
+        record?.patientId === patientId && typeof record.clientSubmissionId === "string" &&
+        !attempted.has(record.clientSubmissionId)
+      );
+      if (!result) break;
 
-    const queue: GameTelemetryRecord[] = JSON.parse(raw);
-    if (!Array.isArray(queue) || queue.length === 0) return 0;
-
-    const remaining: GameTelemetryRecord[] = [];
-    let syncedCount = 0;
-
-    for (const item of queue) {
+      attempted.add(result.clientSubmissionId);
       try {
-        const docRef = doc(
-          db,
-          "patients",
-          patientId || item.patientId,
-          "gameResults",
-          item.clientSubmissionId
-        );
-        await setDoc(docRef, {
-          ...item,
-          completedAt: serverTimestamp(),
-        });
-        syncedCount += 1;
-      } catch (err) {
-        remaining.push(item);
+        await writeGameResult(result);
+      } catch (error) {
+        console.warn("[CognitiveEngine] Game result remains queued:", error);
+        continue;
       }
-    }
 
-    localStorage.setItem(OFFLINE_QUEUE_KEY, JSON.stringify(remaining));
-    if (syncedCount > 0) {
-      console.log(`[CognitiveEngine] Synced ${syncedCount} offline game records.`);
+      // Read the latest queue so results added during a write are kept.
+      const remaining = readGameQueue().filter((record) =>
+        record?.patientId !== patientId || record.clientSubmissionId !== result.clientSubmissionId
+      );
+      localStorage.setItem(OFFLINE_QUEUE_KEY, JSON.stringify(remaining));
+      count += 1;
     }
-    return syncedCount;
-  } catch (err) {
-    console.error("[CognitiveEngine] Error flushing offline queue:", err);
-    return 0;
+  } catch (error) {
+    console.error("[CognitiveEngine] Could not sync offline results:", error);
   }
+  return count;
 }

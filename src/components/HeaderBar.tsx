@@ -1,35 +1,31 @@
 import React from 'react';
 import { PatientStatus } from '../types';
-import { Shield, AlertTriangle, CheckCircle2, AlertCircle } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, AlertCircle } from 'lucide-react';
 
 interface HeaderBarProps {
   patientStatus: PatientStatus;
   onTriggerSos: () => void;
+  onSignOut: () => void;
 }
 
 export const HeaderBar: React.FC<HeaderBarProps> = ({
   patientStatus,
   onTriggerSos,
+  onSignOut,
 }) => {
   return (
       <header className="ms-glass sticky top-0 z-30 border-b border-slate-200/80 shadow-xs">
       <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4">
-        {/* Brand & SIH Badge */}
         <div className="flex items-center gap-3 min-w-0">
-          <div className="w-10 h-10 rounded-xl bg-emerald-600 flex items-center justify-center text-white shadow-sm shadow-emerald-200">
-            <Shield className="w-5 h-5" />
-          </div>
+          <img src="/logo.png" alt="MindSathi" className="w-12 h-12 object-contain rounded-xl bg-white" />
           <div>
             <div className="flex items-center gap-2">
               <h1 className="font-extrabold text-slate-900 text-base sm:text-lg tracking-tight">
                 Caregiver Dashboard
               </h1>
-              <span className="hidden sm:inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                SIH 2026 Prototype
-              </span>
             </div>
             <p className="text-xs text-slate-500 font-medium hidden sm:block">
-              AI Cognitive Gaming & Dementia Memory Assistance Platform
+              MindSathi
             </p>
           </div>
         </div>
@@ -52,7 +48,7 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
             ) : (
               <CheckCircle2 className="w-3.5 h-3.5" />
             )}
-            <span>Patient: {patientStatus.toUpperCase()}</span>
+            <span>{patientStatus === "Emergency" ? "SOS active" : "Linked patient"}</span>
           </div>
 
           {/* Quick SOS button */}
@@ -64,6 +60,7 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
             <AlertTriangle className="w-3.5 h-3.5" />
             <span>SOS Alert</span>
           </button>
+          <button type="button" onClick={onSignOut} className="min-h-10 px-3 font-bold text-sm text-slate-700">Sign out</button>
         </div>
       </div>
     </header>

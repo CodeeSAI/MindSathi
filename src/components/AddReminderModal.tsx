@@ -5,7 +5,7 @@ import { X, Clock, Pill, Droplet, Calendar } from 'lucide-react';
 interface AddReminderModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSave: (reminder: ReminderItem) => void;
+  onSave: (reminder: ReminderItem) => Promise<void>;
   existingReminder?: ReminderItem | null;
 }
 
@@ -20,25 +20,35 @@ export const AddReminderModal: React.FC<AddReminderModalProps> = ({
   const [time, setTime] = useState(existingReminder?.time || '09:00 AM');
   const [dosage, setDosage] = useState(existingReminder?.dosageOrDetail || '');
   const [repeat, setRepeat] = useState(existingReminder?.repeat || 'Daily');
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
 
   if (!isOpen) return null;
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!title.trim()) return;
+    if (!title.trim() || saving) return;
 
     const newReminder: ReminderItem = {
-      id: existingReminder?.id || `rem_${Date.now()}`,
+      id: existingReminder?.id || crypto.randomUUID(),
       title: title.trim(),
       category,
       time,
-      dosageOrDetail: dosage.trim() || (category === 'Medicine' ? '1 dose after food' : 'Regular interval'),
+      dosageOrDetail: dosage.trim(),
       repeat,
       isCompleted: existingReminder?.isCompleted || false,
     };
 
-    onSave(newReminder);
-    onClose();
+    setError("");
+    setSaving(true);
+    try {
+      await onSave(newReminder);
+      onClose();
+    } catch {
+      setError("Could not save this reminder. Check your connection and try again.");
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -54,6 +64,7 @@ export const AddReminderModal: React.FC<AddReminderModalProps> = ({
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
+          {error && <p role="alert" className="text-rose-800">{error}</p>}
           {/* Category Tabs */}
           <div>
             <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">

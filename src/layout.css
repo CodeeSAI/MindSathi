@@ -1,0 +1,210 @@
+.ms-landing, .ms-login {
+  --ms-forest: #153c35;
+  --ms-paper: #eef3ed;
+  background: var(--ms-paper);
+  color: #1a332d;
+  min-height: 100dvh;
+}
+
+.ms-site-header, .ms-hero, .ms-landing-details {
+  padding-inline: max(1.25rem, calc((100% - 75rem) / 2));
+}
+
+.ms-site-header, .ms-site-header nav, .ms-login-back {
+  display: flex;
+  align-items: center;
+  gap: clamp(.75rem, 3vw, 2rem);
+}
+
+.ms-site-header {
+  min-height: 4.75rem;
+  justify-content: space-between;
+}
+
+.ms-wordmark { font-size: 1.15rem; font-weight: 800; letter-spacing: -.035em; }
+.ms-site-header nav > a { font-size: .9rem; font-weight: 650; }
+
+.ms-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .55rem;
+  min-height: 2.8rem;
+  padding: .65rem 1.1rem;
+  border-radius: .7rem;
+  background: var(--ms-forest, #153c35);
+  color: white;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.ms-action:disabled { opacity: .55; cursor: default; }
+.ms-landing .ms-action { transition: scale .16s, box-shadow .16s, background-color .16s; }
+.ms-landing .ms-action:hover { box-shadow: 0 .25rem 1rem #153c3530; }
+.ms-landing .ms-action:active { scale: .97; }
+.ms-landing :focus-visible, .ms-login :focus-visible, .ms-app-shell :focus-visible {
+  outline: 3px solid #7660c8;
+  outline-offset: 3px;
+}
+
+.ms-hero {
+  padding-top: clamp(1.8rem, 5vw, 4rem);
+  padding-bottom: clamp(3rem, 7vw, 6.5rem);
+  text-align: center;
+  background: radial-gradient(ellipse at 50% 101%, #b8d7cc 0, transparent 62%);
+}
+
+.ms-hero h1, .ms-details-heading h2, .ms-login h1 {
+  font-family: Georgia, "Times New Roman", serif;
+  font-weight: 400;
+  letter-spacing: -.055em;
+  line-height: 1.04;
+}
+
+.ms-hero h1 { font-size: clamp(2.8rem, 8vw, 6.4rem); }
+.ms-hero > p {
+  max-width: 33rem;
+  margin: 1.15rem auto 0;
+  color: #436259;
+  font-size: clamp(1rem, 2vw, 1.18rem);
+}
+
+.ms-hero-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 1rem;
+  align-items: center;
+  max-width: 42rem;
+  margin: 2rem auto 0;
+  padding: clamp(1rem, 3vw, 1.6rem);
+  border: 1px solid #ffffff37;
+  border-radius: 1.1rem;
+  background: linear-gradient(130deg, #153c35f5, #244f45e8);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 1rem 2.7rem #1a3c3550;
+  color: #f0fbf4;
+  text-align: left;
+}
+
+.ms-hero-card h2 { font-weight: 750; }
+.ms-hero-card p { margin-top: .3rem; color: #d0e6d9; font-size: .94rem; }
+.ms-action-light { background: #dbefe0; color: #163b33; }
+
+.ms-landing-details {
+  padding-top: clamp(2.25rem, 6vw, 4.25rem);
+  padding-bottom: 2rem;
+  background: #183c35;
+  color: #eaf5ef;
+}
+
+.ms-details-heading {
+  display: flex;
+  gap: 1rem 2rem;
+  justify-content: space-between;
+  align-items: end;
+  flex-wrap: wrap;
+  margin-bottom: 1.7rem;
+}
+
+.ms-details-heading h2 { max-width: 26rem; font-size: clamp(2.3rem, 5vw, 3.55rem); }
+.ms-details-heading p, .ms-feature-grid p, .ms-offline-note { color: #d3e5dc; }
+.ms-feature-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .85rem; }
+.ms-feature-grid article { padding: 1.2rem; border-radius: 1rem; border: 1px solid #ffffff30; background: #ffffff0a; }
+.ms-feature-grid h3 { font-weight: 750; margin: .7rem 0 .3rem; }
+.ms-offline-note { display: flex; align-items: center; gap: .5rem; margin-top: 1.4rem; }
+.ms-offline-note svg { flex: none; }
+
+.ms-login { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.ms-login-brand {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  padding: clamp(1.25rem, 5vw, 3rem);
+  color: #f1faf3;
+  background: radial-gradient(ellipse at 25% 85%, #397268 0, #183d35 68%);
+}
+.ms-login-back { width: max-content; min-height: 2.75rem; gap: .55rem; cursor: pointer; }
+.ms-login-brand-copy { place-self: center; text-align: center; }
+.ms-login-brand img { width: min(13rem, 55vw); aspect-ratio: 1; object-fit: contain; margin-inline: auto; border-radius: 1.4rem; background: #eef3ed; }
+.ms-login-brand p { margin-top: 1rem; font-size: clamp(1rem, 2.5vw, 1.6rem); }
+.ms-login-panel { display: grid; align-content: center; justify-items: center; padding: clamp(1.25rem, 5vw, 4rem); }
+.ms-login form { width: min(100%, 26rem); display: grid; }
+.ms-login h1 { font-size: clamp(2.2rem, 5vw, 3.6rem); }
+.ms-login form > p { margin: .65rem 0 1rem; }
+.ms-login label { font-weight: 700; margin: .7rem 0 .35rem; }
+.ms-login input { min-height: 3.25rem; border: 1px solid #77928a; background: #f9fbf8; border-radius: .65rem; padding-inline: .85rem; }
+.ms-login button[type="submit"] { margin-top: 1.2rem; }
+.ms-login-error { color: #9e2439; }
+
+.ms-session-message { display: grid; min-height: 100dvh; align-content: center; justify-items: center; gap: 1rem; padding: 2rem; background: #eef3ed; text-align: center; }
+.ms-session-message h1 { font-size: 1.6rem; font-weight: 750; }
+
+.ms-patient-device, .ms-caregiver-shell { width: 100%; height: 100dvh; }
+.ms-patient-shell .ms-patient-device { background-color: #eef3ef; }
+.ms-patient-header { padding-top: max(1rem, env(safe-area-inset-top)); }
+.ms-patient-shell :is(.ms-patient-content, .ms-patient-header) { padding-inline: clamp(1rem, 3vw, 2.75rem); }
+.ms-patient-shell .ms-bottom-nav, .ms-caregiver-shell .ms-bottom-nav {
+  flex-shrink: 0;
+  padding-bottom: max(.45rem, env(safe-area-inset-bottom));
+}
+
+.ms-caregiver-workspace {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  flex: 1;
+  min-height: 0;
+  background: radial-gradient(ellipse at 100% 0%, #d2edef 0%, transparent 54%), #edf0f7;
+}
+
+.ms-caregiver-content { grid-row: 1; min-width: 0; overflow: auto; padding: clamp(.85rem, 2.5vw, 2rem); }
+.ms-caregiver-workspace > nav { grid-row: 2; min-height: 4rem; }
+.ms-caregiver-home > div { min-width: 0; }
+.ms-games-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: .85rem; align-items: start; }
+.ms-connection-bar { display: flex; justify-content: space-between; align-items: center; gap: .65rem; background: #e0eee7; color: #24453d; padding: .5rem 1rem; font-size: .88rem; }
+.ms-connection-bar button { min-height: 2.75rem; flex: none; font-weight: 750; text-decoration: underline; cursor: pointer; }
+.ms-practice-nav { display: flex; justify-content: space-around; gap: .25rem; }
+.ms-practice-nav button { min-height: 3rem; padding: .3rem; font-weight: 700; cursor: pointer; }
+
+.ms-sahara-orb { position: relative; isolation: isolate; }
+.ms-sahara-orb::after {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  z-index: -1;
+  border: 1px solid #dccfff;
+  border-radius: inherit;
+  animation: ms-sahara-ripple 2.8s ease-out infinite;
+  pointer-events: none;
+}
+@keyframes ms-sahara-ripple {
+  0%, 20% { scale: 1; opacity: .75; }
+  85%, 100% { scale: 1.38; opacity: 0; }
+}
+
+@media (min-width: 56rem) {
+  .ms-caregiver-workspace { grid-template-rows: auto minmax(0, 1fr); }
+  .ms-caregiver-workspace > nav { grid-row: 1; justify-content: center; gap: .45rem; padding-top: .5rem; border-top: 0; border-bottom: 1px solid #dce0ee; }
+  .ms-caregiver-workspace > nav > button { flex: 0 1 9rem; flex-direction: row; gap: .35rem; }
+  .ms-caregiver-content { grid-row: 2; }
+  .ms-caregiver-home { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+  .ms-caregiver-home > div { margin-block: 0; }
+  .ms-patient-shell .ms-patient-content { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+}
+
+@media (max-width: 39rem) {
+  .ms-feature-grid { grid-template-columns: 1fr; }
+  .ms-login { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
+  .ms-login-brand { gap: .5rem; }
+  .ms-login-brand-copy { display: flex; align-items: center; gap: .9rem; text-align: left; }
+  .ms-login-brand img { width: 4.75rem; border-radius: .75rem; }
+  .ms-login-brand p { margin: 0; }
+  .ms-login-panel { align-content: start; padding-top: 1.65rem; }
+  .ms-hero-card { grid-template-columns: auto minmax(0, 1fr); }
+  .ms-hero-card .ms-action { grid-column: 1 / -1; }
+  .ms-caregiver-shell header > div { flex-direction: row; align-items: center; }
+  .ms-caregiver-shell header > div > div:last-child { justify-content: end; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ms-landing .ms-action { transition: none; }
+  .ms-sahara-orb::after { animation: none; }
+}

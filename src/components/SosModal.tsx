@@ -39,7 +39,7 @@ export const SosModal: React.FC<SosModalProps> = ({
           ? error.code
           : "unknown";
       console.error("SOS Firestore persistence failed", { code, error });
-      setSendError("The SOS alert could not be saved. Please try again.");
+      setSendError("The SOS alert could not be saved. Check your internet connection and try again.");
       setIsSending(false);
     }
   };
@@ -80,7 +80,7 @@ export const SosModal: React.FC<SosModalProps> = ({
 
         <div className="bg-rose-50 border border-rose-200 rounded-xl p-3 mb-5 flex items-start gap-2">
           <ShieldAlert className="w-4 h-4 shrink-0 text-rose-600 mt-0.5" />
-          <span className="text-xs text-rose-800 leading-relaxed">The active alert will appear on the linked caregiver dashboard immediately.</span>
+          <span className="text-xs text-rose-800 leading-relaxed">The linked caregiver can review this alert in the dashboard while online.</span>
         </div>
 
         {sendError && <p className="text-sm text-rose-700 mb-4 bg-rose-50 px-3 py-2 rounded-lg" role="alert">{sendError}</p>}

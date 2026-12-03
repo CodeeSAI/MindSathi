@@ -13,25 +13,22 @@ import {
   query,
   where,
   onSnapshot,
+  runTransaction,
+  serverTimestamp,
 } from "firebase/firestore";
 import { auth, db } from "./firebase";
-import { signOut } from "firebase/auth";
+import { readReminderSchedule, reminderScheduleData } from "./services/reminderSchedule";
 
 import {
   ActiveTab,
   PatientProfile,
-  HealthMetrics,
   ReminderItem,
   AlertItem,
   CognitiveProgress,
-  MoodType,
 } from "./types";
 
 import {
   INITIAL_PATIENT,
-  INITIAL_HEALTH_METRICS,
-  INITIAL_ALERTS,
-  INITIAL_COGNITIVE_PROGRESS,
 } from "./data/dementiaData";
 
 import { HeaderBar } from "./components/HeaderBar";
@@ -67,23 +64,22 @@ import {
    APP
    ========================================================= */
 
-export function App() {
+export function App({ onSignOut }: { onSignOut: () => void }) {
   const [activeTab, setActiveTab] = useState<ActiveTab>("home");
 
   const [patient, setPatient] =
     useState<PatientProfile>(INITIAL_PATIENT);
 
-  const [metrics] =
-    useState<HealthMetrics>(INITIAL_HEALTH_METRICS);
-
  const [reminders, setReminders] = useState<ReminderItem[]>([]);
 
   const [alerts, setAlerts] =
-    useState<AlertItem[]>(INITIAL_ALERTS.filter((alert) => alert.type !== "SOS"));
+    useState<AlertItem[]>([]);
   const [assignedPatientId, setAssignedPatientId] = useState<string | null>(null);
+  const [connectionMessage, setConnectionMessage] = useState("Loading your linked patient…");
+  const [actionError, setActionError] = useState("");
 
   const [cognitiveProgress, setCognitiveProgress] =
-    useState<CognitiveProgress>(INITIAL_COGNITIVE_PROGRESS);
+    useState<CognitiveProgress>({ overallScore: 0, improvementPercentage: 0, statusDescription: "No activity recorded yet", weeklyTrend: [], gameHistory: [] });
     const [aiReport, setAiReport] =
   useState<CognitiveAIReport | null>(null);
 
@@ -100,13 +96,14 @@ export function App() {
      ========================================================= */
 
   useEffect(() => {
+  let active = true;
   let unsubscribeGames: (() => void) | undefined;
   let unsubscribeReminders: (() => void) | undefined;
   let unsubscribePatientReport: (() => void) | undefined;
   let unsubscribeSafetyAlert: (() => void) | undefined;
 
   const loadAssignedPatient = async () => {
-    const caretaker = auth.currentUser;
+    const caretaker = auth?.currentUser;
 
     if (!caretaker) {
       console.error("No authenticated caretaker found.");
@@ -114,8 +111,6 @@ export function App() {
     }
 
     try {
-      console.log("Caretaker UID:", caretaker.uid);
-
       // Find the patient assigned to this caretaker
       const q = query(
         collection(db, "users"),
@@ -125,8 +120,9 @@ export function App() {
 
       const snapshot = await getDocs(q);
 
+      if (!active) return;
       if (snapshot.empty) {
-        console.error("No patient linked to caretaker:", caretaker.uid);
+        setConnectionMessage("No patient is linked to this caregiver account.");
         return;
       }
 
@@ -135,12 +131,20 @@ export function App() {
       const patientId = patientDoc.id;
       setAssignedPatientId(patientId);
 
-      console.log("Linked patient:", patientId, patientData);
-
       // Show real patient name
       setPatient({
         ...INITIAL_PATIENT,
-        fullName: patientData.name || "Ravi Kumar",
+        fullName: patientData.name || "Linked patient",
+        id: patientId,
+        emergencyContacts: Array.isArray(patientData.emergencyContacts)
+          ? patientData.emergencyContacts.filter((contact) =>
+              contact && typeof contact.name === "string" && typeof contact.phone === "string" &&
+              /^\+?[\d\s()-]+$/.test(contact.phone))
+          : [],
+        currentLatitude: typeof patientData.currentLatitude === "number" ? patientData.currentLatitude : NaN,
+        currentLongitude: typeof patientData.currentLongitude === "number" ? patientData.currentLongitude : NaN,
+        lastKnownLocation: typeof patientData.lastKnownLocation === "string" ? patientData.lastKnownLocation : "",
+        lastLocationUpdate: typeof patientData.lastLocationUpdate === "string" ? patientData.lastLocationUpdate : "",
       });
 
       unsubscribePatientReport = onSnapshot(
@@ -209,54 +213,7 @@ export function App() {
       unsubscribeReminders = onSnapshot(
         reminderRef,
         (reminderSnapshot) => {
-          if (!reminderSnapshot.exists()) {
-            setReminders([]);
-            return;
-          }
-
-          const reminderData = reminderSnapshot.data();
-
-          const rawReminders = Array.isArray(reminderData.reminders)
-            ? reminderData.reminders
-            : [];
-
-          const done = Array.isArray(reminderData.done)
-            ? reminderData.done
-            : [];
-
-          const normalizedReminders = rawReminders.map(
-            (r: any, index: number) => {
-              const label = r.label ?? r.title ?? "Reminder";
-              const lower = String(label).toLowerCase();
-
-              return {
-                id: r.id ?? `r-${index}`,
-                title: label,
-                category: (
-  lower.includes("medication")
-    ? "Medicine"
-    : lower.includes("water") ||
-      lower.includes("hydration")
-    ? "Water"
-    : "Appointment"
-) as "Medicine" | "Water" | "Appointment",
-                time: r.time ?? "",
-                dosageOrDetail:
-                  r.dosageOrDetail ?? label,
-                repeat: r.repeat ?? "Daily",
-                isCompleted: Boolean(
-                  done[index] ?? r.done
-                ),
-              };
-            }
-          );
-
-          setReminders(normalizedReminders);
-
-          console.log(
-            "Real-time reminders updated:",
-            normalizedReminders
-          );
+          setReminders(readReminderSchedule(reminderSnapshot.data()));
         },
         (error) => {
           console.error(
@@ -336,10 +293,8 @@ export function App() {
         }
       );
     } catch (error) {
-      console.error(
-        "FAILED TO LOAD CARETAKER DATA:",
-        error
-      );
+      if (active) setConnectionMessage("Could not load the linked patient. Try signing in again.");
+      console.error("Could not load caregiver data:", error);
     }
   };
 
@@ -347,6 +302,7 @@ export function App() {
 
   // Clean up Firestore listeners
   return () => {
+    active = false;
     if (unsubscribeGames) {
       unsubscribeGames();
     }
@@ -376,53 +332,33 @@ export function App() {
      HANDLERS
      ========================================================= */
 
-  const handleUpdateMood = (mood: MoodType) => {
-    console.log("Mood:", mood);
+  const updateReminders = async (change: (items: ReminderItem[]) => ReminderItem[]) => {
+    if (!assignedPatientId) throw new Error("No linked patient is available.");
+    setActionError("");
+    const schedule = doc(db, "patients", assignedPatientId, "reminders", "today");
+    await runTransaction(db, async (transaction) => {
+      const snapshot = await transaction.get(schedule);
+      const next = change(readReminderSchedule(snapshot.data()));
+      transaction.set(schedule, { ...reminderScheduleData(next), updatedAt: serverTimestamp() }, { merge: true });
+    });
   };
 
+  const showReminderError = () => setActionError("Could not update the reminders. Check your connection and try again.");
+
   const handleToggleReminder = (id: string) => {
-    setReminders((previous) =>
-      previous.map((reminder) =>
-        reminder.id === id
-          ? {
-              ...reminder,
-              isCompleted:
-                !reminder.isCompleted,
-            }
-          : reminder
-      )
-    );
+    void updateReminders((items) => items.map((item) =>
+      item.id === id ? { ...item, isCompleted: !item.isCompleted } : item
+    )).catch(showReminderError);
   };
 
   const handleDeleteReminder = (id: string) => {
-    setReminders((previous) =>
-      previous.filter(
-        (reminder) => reminder.id !== id
-      )
-    );
+    void updateReminders((items) => items.filter((item) => item.id !== id)).catch(showReminderError);
   };
 
-  const handleSaveReminder = (
-    reminder: ReminderItem
-  ) => {
-    if (editingReminder) {
-      setReminders((previous) =>
-        previous.map((item) =>
-          item.id === reminder.id
-            ? reminder
-            : item
-        )
-      );
-    } else {
-      setReminders((previous) => [
-        reminder,
-        ...previous,
-      ]);
-    }
-
-    setEditingReminder(null);
-    setIsReminderModalOpen(false);
-  };
+  const handleSaveReminder = (reminder: ReminderItem) =>
+    updateReminders((items) => editingReminder
+      ? items.map((item) => item.id === reminder.id ? { ...reminder, isCompleted: item.isCompleted } : item)
+      : [reminder, ...items]);
 
   const handleOpenAddReminderModal = (
     reminder?: ReminderItem
@@ -440,9 +376,14 @@ export function App() {
 
   const handleResolveAlert = async (id: string) => {
     if (id === ACTIVE_SOS_ALERT_ID) {
-      const caregiver = auth.currentUser;
+      const caregiver = auth?.currentUser;
       if (!assignedPatientId || !caregiver) return;
-      await resolveSosAlert(assignedPatientId, caregiver.uid);
+      try {
+        setActionError("");
+        await resolveSosAlert(assignedPatientId, caregiver.uid);
+      } catch {
+        setActionError("Could not resolve the SOS alert. Check your connection and try again.");
+      }
       return;
     }
 
@@ -474,13 +415,6 @@ export function App() {
     });
   };
 
-  const handleUpdateNotes = (notes: string) => {
-    setPatient((previous) => ({
-      ...previous,
-      caregiverNotes: notes,
-    }));
-  };
-
   const unresolvedAlertsCount =
     alerts.filter(
       (alert) => !alert.isResolved
@@ -490,7 +424,7 @@ export function App() {
      CLEAN HOME SCREEN
      ========================================================= */
 
-  const HomeScreen = () => {
+  const renderHomeScreen = () => {
     return (
       <div className="ms-caregiver-home space-y-4 pb-20">
 
@@ -526,7 +460,7 @@ export function App() {
                   : "bg-emerald-100 text-emerald-700"
               }`}
             >
-              {patient.status}
+              {patient.status === "Emergency" ? "SOS active" : "Linked"}
             </span>
 
           </div>
@@ -544,8 +478,8 @@ export function App() {
 
             <p className="text-sm font-black text-emerald-800">
               {patient.status === "Emergency"
-                ? "Emergency"
-                : "Patient Safe"}
+                ? "SOS active"
+                : "No active SOS shown"}
             </p>
           </div>
 
@@ -899,21 +833,27 @@ export function App() {
     );
   };
 
-  /* =========================================================
-     RENDER
-     ========================================================= */
+  if (!assignedPatientId) {
+    return <main className="ms-session-message">
+      <h1>Caregiver dashboard</h1>
+      <p role="status">{connectionMessage}</p>
+      <button type="button" className="ms-action" onClick={onSignOut}>Sign out</button>
+    </main>;
+  }
 
   return (
     <div className="ms-app-shell ms-caregiver-shell min-h-screen bg-slate-100 flex flex-col overflow-x-hidden">
 
       <HeaderBar
         patientStatus={patient.status}
+        onSignOut={onSignOut}
         onTriggerSos={() =>
           setIsSosModalOpen(true)
         }
       />
 
-      <div className="flex-1 min-h-0 flex flex-col items-center justify-center p-3 sm:p-6">
+      {actionError && <p className="px-4 py-2 text-rose-800" role="alert">{actionError}</p>}
+      <div className="flex-1 min-h-0 flex flex-col">
 
         <MobileFrame
           activeTab={activeTab}
@@ -923,15 +863,11 @@ export function App() {
           }
         >
 
-          {activeTab === "home" && (
-            <HomeScreen />
-          )}
+          {activeTab === "home" && renderHomeScreen()}
 
           {activeTab === "monitoring" && (
             <MonitoringView
               patient={patient}
-              metrics={metrics}
-              onUpdateMood={handleUpdateMood}
             />
           )}
 
@@ -970,7 +906,7 @@ export function App() {
 <PatientProfileView
   patient={patient}
   progress={cognitiveProgress}
-  onUpdateNotes={handleUpdateNotes}
+  onSignOut={onSignOut}
 />
 )}
 
@@ -1007,17 +943,15 @@ export function App() {
       />
 
       {/* Add Reminder */}
-      <AddReminderModal
+      {isReminderModalOpen && <AddReminderModal
         isOpen={isReminderModalOpen}
         onClose={() => {
           setIsReminderModalOpen(false);
           setEditingReminder(null);
         }}
         onSave={handleSaveReminder}
-        existingReminder={
-          editingReminder
-        }
-      />
+        existingReminder={editingReminder}
+      />}
 
     </div>
 );

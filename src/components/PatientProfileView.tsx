@@ -1,18 +1,17 @@
 import React from "react";
 import { PatientProfile, CognitiveProgress } from "../types";
 import { Brain, ShieldCheck, Clock } from "lucide-react";
-import { signOut } from "firebase/auth";
-import { auth } from "../firebase";
 
 interface PatientProfileViewProps {
   patient: PatientProfile;
   progress: CognitiveProgress;
-  onUpdateNotes: (notes: string) => void;
+  onSignOut: () => void;
 }
 
 export const PatientProfileView: React.FC<PatientProfileViewProps> = ({
   patient,
   progress,
+  onSignOut,
 }) => {
   return (
     <div className="space-y-4 pb-20">
@@ -45,7 +44,7 @@ export const PatientProfileView: React.FC<PatientProfileViewProps> = ({
             </h3>
 
             <p className="text-xs font-bold text-emerald-700 mt-1">
-              ● {patient.status}
+              {patient.status === "Emergency" ? "SOS active" : "Linked patient"}
             </p>
           </div>
 
@@ -165,10 +164,7 @@ export const PatientProfileView: React.FC<PatientProfileViewProps> = ({
 
       {/* Logout */}
       <button
-        onClick={async () => {
-          await signOut(auth);
-          window.location.reload();
-        }}
+        onClick={onSignOut}
         className="w-full min-h-12 flex items-center justify-center gap-2 border border-red-200 bg-red-50 hover:bg-red-100 text-red-600 text-sm font-bold rounded-2xl transition-colors"
       >
         <span>🚪</span>

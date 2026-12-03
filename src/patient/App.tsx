@@ -1,7 +1,10 @@
 import React, { useEffect, useRef, useState } from "react";
 import { addDoc, collection, doc, getDoc, onSnapshot, serverTimestamp, setDoc } from "firebase/firestore";
 import { auth, db } from "../firebase";
-import { signOut } from "firebase/auth";
+import { useOnline } from "../useOnline";
+import { getReminderDate, readReminderSchedule } from "../services/reminderSchedule";
+import { applyPendingReminders, flushPatientReminders, queuePatientReminder } from "../services/patientReminderSync";
+import type { ReminderItem } from "../types";
 import { SosModal } from "../components/SosModal";
 import {
   normalizeCognitiveGameResult,
@@ -45,18 +48,6 @@ type Screen =
   | "patient-profile";
 
 // ─── Shared Components ────────────────────────────────────────────────────────
-function StatusBar() {
-  return (
-    <div className="flex items-center justify-end px-6 pt-3 pb-1 text-xs font-semibold text-[#37474F]">
-      <div className="flex gap-1 items-center">
-        <span>●●●</span>
-        <span>WiFi</span>
-        <span>🔋</span>
-      </div>
-    </div>
-  );
-}
-
 function BottomNav({ active, onNav }: { active: string; onNav: (s: Screen) => void }) {
   const items = [
     { icon: "🏠", label: "Home", screen: "patient-home" as Screen, activeColor: "text-[#2F7D32]" },
@@ -89,7 +80,7 @@ function BottomNav({ active, onNav }: { active: string; onNav: (s: Screen) => vo
     </div>
   );
 }
-function GamesLibrary({ onNav }: { onNav: (s: Screen) => void }) {
+function GamesLibrary({ onNav, practice }: { onNav: (s: Screen) => void; practice: boolean }) {
   const games = [
     {
       id: "memory-match" as Screen,
@@ -136,17 +127,18 @@ function GamesLibrary({ onNav }: { onNav: (s: Screen) => void }) {
   ];
 
   return (
-    <div className="h-full flex flex-col bg-[#FFFDF1] overflow-y-auto">
+    <div className="ms-games-library h-full flex flex-col bg-[#FFFDF1] overflow-y-auto">
       
       {/* Header */}
       <div className="ms-patient-header px-5 pt-4 pb-6 rounded-b-[32px] shadow-md">
         <div className="flex items-center gap-3">
-          <button
+          {!practice && <button
+            aria-label="Back to home"
             onClick={() => onNav("patient-home")}
             className="w-10 h-10 rounded-full bg-white/20 hover:bg-white/30 text-white flex items-center justify-center text-xl transition active:scale-95 cursor-pointer"
           >
             ←
-          </button>
+          </button>}
 
           <div>
             <p className="text-[#EAF5E8] text-sm font-medium">
@@ -165,7 +157,7 @@ function GamesLibrary({ onNav }: { onNav: (s: Screen) => void }) {
       </div>
 
       {/* Games */}
-      <div className="p-5 space-y-3 pb-8">
+      <div className="ms-games-grid p-5 pb-8">
         {games.map((game) => (
           <button
             key={game.id}
@@ -324,7 +316,7 @@ function PatientHome({ onNav }: { onNav: (s: Screen) => void }) {
     getDailyGameDifficulty("pattern-path");
 
   useEffect(() => {
-    const patient = auth.currentUser;
+    const patient = auth?.currentUser;
     if (!patient) return;
 
     return onSnapshot(
@@ -345,7 +337,7 @@ function PatientHome({ onNav }: { onNav: (s: Screen) => void }) {
     let latestGameDocs: any[] = [];
 
     const loadDashboardData = async () => {
-      const user = auth.currentUser;
+      const user = auth?.currentUser;
 
       if (!user) return;
 
@@ -567,7 +559,6 @@ function PatientHome({ onNav }: { onNav: (s: Screen) => void }) {
 
   return (
     <div className="h-full flex flex-col bg-[#FFFDF1] overflow-y-auto">
-      <StatusBar />
 
       {/* ─── Header ─────────────────────────────── */}
 
@@ -581,7 +572,7 @@ function PatientHome({ onNav }: { onNav: (s: Screen) => void }) {
             </p>
 
             <h1 className="text-3xl font-extrabold text-white leading-tight">
-              Ravi! 👋
+              {auth?.currentUser?.displayName || "Welcome back"} 👋
             </h1>
 
             <p className="text-[#EAF5E8]/90 text-sm mt-0.5">
@@ -925,7 +916,7 @@ function PatientHome({ onNav }: { onNav: (s: Screen) => void }) {
               </h2>
 
               <p className="text-sm text-[#4F5A50]">
-                AI-personalized for Ravi
+                Personalized activity suggestions
               </p>
             </div>
 
@@ -1096,8 +1087,9 @@ function PatientHome({ onNav }: { onNav: (s: Screen) => void }) {
         isOpen={isSosModalOpen}
         onClose={() => setIsSosModalOpen(false)}
         onConfirm={async () => {
-          const patient = auth.currentUser;
+          const patient = auth?.currentUser;
           if (!patient) throw new Error("No authenticated patient is available.");
+          if (!navigator.onLine) throw new Error("Connect to the internet to send an SOS alert.");
           await createOrActivateSosAlert(patient.uid, "patient");
         }}
       />
@@ -1132,7 +1124,6 @@ function BrainQuest({ onBack }: { onBack: () => void }) {
 
   if (done) return (
     <div className="h-full flex flex-col bg-[#F8FAFB]">
-      <StatusBar />
       <div className="flex-1 flex flex-col items-center justify-center px-6 gap-6 animate-fade-in">
         <div className="text-8xl animate-bounce-gentle">🏆</div>
         <div className="text-center">
@@ -1153,7 +1144,6 @@ function BrainQuest({ onBack }: { onBack: () => void }) {
   const q = questions[step];
   return (
     <div className="h-full flex flex-col bg-[#F8FAFB]">
-      <StatusBar />
       <div className="bg-gradient-to-br from-[#7E57C2] to-[#512DA8] px-5 pt-2 pb-6 rounded-b-[32px]">
         <div className="flex items-center gap-3 mb-4">
           <BackButton onBack={onBack} light />
@@ -1367,7 +1357,7 @@ function MemoryMatch({ onBack }: { onBack: () => void }) {
       return;
     }
 
-    const user = auth.currentUser;
+    const user = auth?.currentUser;
 
     if (!user) {
       console.error(
@@ -1514,7 +1504,6 @@ function MemoryMatch({ onBack }: { onBack: () => void }) {
 
   return (
     <div className="h-full flex flex-col bg-[#F8FAFB]">
-      <StatusBar />
 
       <div className="bg-gradient-to-br from-[#7E57C2] to-[#512DA8] px-5 pt-2 pb-5 rounded-b-[32px]">
         <div className="flex items-center gap-3 mb-3">
@@ -1660,177 +1649,115 @@ function MemoryMatch({ onBack }: { onBack: () => void }) {
   );
 }
 // ─── Memory Garden ────────────────────────────────────────────────────────────
-const PLANTS = [
-  { emoji: "🌸", name: "Cherry Blossom", memory: "Your favorite childhood tree", stage: 3 },
-  { emoji: "🌺", name: "Hibiscus", memory: "From your grandmother's garden", stage: 2 },
-  { emoji: "🌻", name: "Sunflower", memory: "Your daughter Priya loves these", stage: 3 },
-  { emoji: "🌿", name: "Tulsi", memory: "From your home in Pune", stage: 1 },
-  { emoji: "🪷", name: "Lotus", memory: "Festival memories", stage: 2 },
-];
+interface MemoryPlant {
+  emoji: string;
+  name: string;
+  memory: string;
+  stage: number;
+}
+
+function readMemoryPlants(value: unknown): MemoryPlant[] {
+  return Array.isArray(value) ? value.filter((item) =>
+    item && typeof item.name === "string" && typeof item.memory === "string" &&
+    typeof item.emoji === "string" && typeof item.stage === "number"
+  ) : [];
+}
 
 function MemoryGarden({ onBack }: { onBack: () => void }) {
-  const [selected, setSelected] = useState<typeof PLANTS[0]|null>(null);
-  const [plants, setPlants] = useState(PLANTS);
-  useEffect(() => {
-  const loadGarden = async () => {
-    const user = auth.currentUser;
-    if (!user) return;
-
+  const uid = auth?.currentUser?.uid;
+  const key = "mindsathi:practice-garden";
+  const [plants, setPlants] = useState<MemoryPlant[]>(() => {
+    if (uid) return [];
     try {
-      const gardenDoc = await getDoc(
-        doc(db, "patients", user.uid, "garden", "plants")
-      );
-
-      if (gardenDoc.exists()) {
-  const gardenData = gardenDoc.data();
-  const todayKey = new Date().toLocaleDateString("en-CA");
-
-  if (gardenData.dateKey === todayKey) {
-    const savedPlants = gardenData.plants;
-
-    if (Array.isArray(savedPlants)) {
-      setPlants(savedPlants);
+      return readMemoryPlants(JSON.parse(localStorage.getItem(key) ?? "[]"));
+    } catch {
+      return [];
     }
-  } else {
-    setPlants(PLANTS);
+  });
+  const [selectedName, setSelectedName] = useState("");
+  const [adding, setAdding] = useState(false);
+  const [ready, setReady] = useState(!uid);
+  const [error, setError] = useState("");
+  const selected = plants.find((plant) => plant.name === selectedName);
 
-    await setDoc(
-      doc(db, "patients", user.uid, "garden", "plants"),
-      {
-        plants: PLANTS,
-        dateKey: todayKey,
+  useEffect(() => {
+    if (!uid) return;
+    return onSnapshot(doc(db, "patients", uid, "garden", "plants"), (snapshot) => {
+      setPlants(readMemoryPlants(snapshot.data()?.plants));
+      setReady(true);
+    }, () => setError("Could not load your saved garden."));
+  }, [uid]);
+
+  function save(next: MemoryPlant[]) {
+    setPlants(next);
+    setError("");
+    const message = "Could not save changes to your garden.";
+    if (uid) {
+      void setDoc(doc(db, "patients", uid, "garden", "plants"), {
+        plants: next,
+        dateKey: getReminderDate(),
         updatedAt: serverTimestamp(),
-      },
-      { merge: true }
-    );
+      }, { merge: true }).catch(() => setError(message));
+    } else {
+      try {
+        localStorage.setItem(key, JSON.stringify(next));
+      } catch {
+        setError(message);
+      }
+    }
   }
-} else {
-  const todayKey = new Date().toLocaleDateString("en-CA");
 
-  setPlants(PLANTS);
-
-  await setDoc(
-    doc(db, "patients", user.uid, "garden", "plants"),
-    {
-      plants: PLANTS,
-      dateKey: todayKey,
-      updatedAt: serverTimestamp(),
+  function addPlant(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const name = String(form.get("plant") ?? "").trim();
+    const memory = String(form.get("memory") ?? "").trim();
+    if (!name || !memory) return;
+    if (plants.some((plant) => plant.name.toLowerCase() === name.toLowerCase())) {
+      setError("There is already a plant with this name.");
+      return;
     }
-  );
-}
-       } catch (error) {
-      console.error("Failed to load garden:", error);
-    }
-  };
-
-  loadGarden();
-}, []);
+    save([...plants, { name, memory, emoji: "🌱", stage: 1 }]);
+    setAdding(false);
+  }
 
   return (
-    <div className="h-full flex flex-col bg-[#F8FAFB]">
-      <StatusBar />
-      <div className="bg-gradient-to-br from-[#43A047] to-[#1B5E20] px-5 pt-2 pb-6 rounded-b-[32px]">
-        <div className="flex items-center gap-3 mb-3">
-          <BackButton onBack={onBack} light />
-          <div>
-            <h2 className="text-white text-xl font-extrabold">Memory Garden</h2>
-            <p className="text-green-100 text-sm">Each plant holds a memory 🌱</p>
-          </div>
-        </div>
-        <div className="flex gap-3">
-          <div className="flex-1 bg-white/20 rounded-2xl py-3 text-center">
-            <p className="text-green-100 text-xs">Plants</p>
-            <p className="text-white text-2xl font-extrabold">5</p>
-          </div>
-          <div className="flex-1 bg-white/20 rounded-2xl py-3 text-center">
-            <p className="text-green-100 text-xs">Memories</p>
-            <p className="text-white text-2xl font-extrabold">12</p>
-          </div>
-          <div className="flex-1 bg-white/20 rounded-2xl py-3 text-center">
-            <p className="text-green-100 text-xs">Water</p>
-            <p className="text-white text-2xl font-extrabold">💧×3</p>
-          </div>
-        </div>
-      </div>
-
-      <div className="flex-1 px-5 pt-5 overflow-y-auto">
+    <div className="h-full overflow-y-auto bg-[#eef3ed]">
+      <header className="ms-patient-header flex items-center gap-3 px-5 py-5 text-white">
+        <BackButton onBack={onBack} light />
+        <div><h2 className="text-2xl font-extrabold">Memory Garden</h2><p>Save a memory with each plant.</p></div>
+      </header>
+      <div className="p-5">
+        {error && <p role="alert" className="mb-3 text-rose-800">{error}</p>}
         {selected ? (
-          <div className="animate-fade-in">
-            <button onClick={() => setSelected(null)} className="text-[#2E7D73] font-semibold mb-4 flex items-center gap-2">← Back to Garden</button>
-            <div className="bg-white rounded-3xl p-6 shadow-sm border border-gray-100 text-center">
-              <div className="text-8xl mb-3">{selected.emoji}</div>
-              <h3 className="text-2xl font-extrabold text-[#37474F]">{selected.name}</h3>
-              <div className="flex justify-center gap-1 my-3">
-                {[1,2,3].map(s => (
-                  <div key={s} className={`w-4 h-4 rounded-full ${s <= selected.stage ? "bg-[#43A047]" : "bg-gray-100"}`} />
-                ))}
-              </div>
-              <div className="bg-[#F0FDF4] rounded-2xl p-4 mt-3">
-                <p className="text-sm text-[#78909C] font-semibold mb-1">Memory attached:</p>
-                <p className="text-[#37474F] text-lg font-medium italic">"{selected.memory}"</p>
-              </div>
-              <button
-onClick={async () => {
-  if (!selected) return;
-
-  const updatedPlant = {
-    ...selected,
-    stage: Math.min(selected.stage + 1, 3),
-  };
-
-  const updatedPlants = plants.map((plant) =>
-    plant.name === selected.name ? updatedPlant : plant
-  );
-
-  setPlants(updatedPlants);
-  setSelected(updatedPlant);
-
-  const user = auth.currentUser;
-  if (!user) return;
-
-  try {
-    await setDoc(
-      doc(db, "patients", user.uid, "garden", "plants"),
-      {
-  plants: updatedPlants,
-  dateKey: new Date().toLocaleDateString("en-CA"),
-  updatedAt: serverTimestamp(),
-},
-      { merge: true }
-    );
-  } catch (error) {
-    console.error("Failed to save garden:", error);
-  }
-}}
-  className="w-full mt-4 py-4 bg-[#43A047] text-white font-bold text-lg rounded-2xl"
->
-  💧 Water Plant
-</button>
+          <section className="ms-glass max-w-xl rounded-3xl p-5">
+            <button type="button" onClick={() => setSelectedName("")} className="mb-4 underline">Back to Garden</button>
+            <h3 className="text-xl font-bold">{selected.emoji} {selected.name}</h3>
+            <p className="my-3 whitespace-pre-wrap break-words">{selected.memory}</p>
+            <button type="button" className="ms-action" disabled={selected.stage >= 3} onClick={() => save(plants.map((plant) =>
+              plant.name === selectedName ? { ...plant, stage: plant.stage + 1 } : plant
+            ))}>{selected.stage >= 3 ? "Fully grown" : "Water Plant"}</button>
+          </section>
+        ) : adding ? (
+          <form onSubmit={addPlant} className="ms-glass max-w-xl rounded-3xl grid gap-3 p-5">
+            <label htmlFor="plant-name" className="font-bold">Plant name</label>
+            <input id="plant-name" name="plant" required maxLength={60} className="rounded-lg border border-slate-300 bg-white p-2" />
+            <label htmlFor="plant-memory" className="font-bold">Memory</label>
+            <textarea id="plant-memory" name="memory" required maxLength={500} rows={3} className="rounded-lg border border-slate-300 bg-white p-2" />
+            <div className="flex gap-3">
+              <button className="ms-action" type="submit">Save Plant</button>
+              <button className="px-3 underline" type="button" onClick={() => { setAdding(false); setError(""); }}>Cancel</button>
             </div>
-          </div>
+          </form>
         ) : (
-          <div className="grid grid-cols-2 gap-4 pb-6">
-            {plants.map((plant, i) => (
-              <button
-                key={i}
-                onClick={() => setSelected(plant)}
-                className="bg-white rounded-3xl p-5 shadow-sm border border-gray-100 flex flex-col items-center gap-2 active:scale-95 transition-transform"
-              >
-                <div className={`text-5xl ${i===0 || i===2 ? "animate-bounce-gentle" : ""}`}>{plant.emoji}</div>
-                <p className="text-[#37474F] font-bold text-sm text-center">{plant.name}</p>
-                <div className="flex gap-1">
-                  {[1,2,3].map(s => (
-                    <div key={s} className={`w-3 h-3 rounded-full ${s <= plant.stage ? "bg-[#43A047]" : "bg-gray-100"}`} />
-                  ))}
-                </div>
-              </button>
-            ))}
-            <button className="bg-[#F0FDF4] border-2 border-dashed border-[#43A047]/40 rounded-3xl p-5 flex flex-col items-center gap-2 active:scale-95 transition-transform">
-              <div className="w-14 h-14 bg-[#E8F5E9] rounded-full flex items-center justify-center">
-                <span className="text-3xl text-[#43A047]">+</span>
-              </div>
-              <p className="text-[#43A047] font-bold text-sm text-center">Add Plant</p>
-            </button>
+          <div className="ms-games-grid">
+            {plants.map((plant) => <button key={plant.name} type="button" onClick={() => setSelectedName(plant.name)}
+              className="ms-glass ms-game-card rounded-2xl p-4 text-left">
+              <span className="text-2xl" aria-hidden="true">{plant.emoji}</span>
+              <span className="block break-words font-bold">{plant.name}</span>
+              <span className="text-sm">Growth {plant.stage} of 3</span>
+            </button>)}
+            <button type="button" className="ms-action" disabled={!ready} onClick={() => setAdding(true)}>Add Plant</button>
           </div>
         )}
       </div>
@@ -1838,85 +1765,76 @@ onClick={async () => {
   );
 }
 
+
 // ─── Reminders ────────────────────────────────────────────────────────────────
 const REMINDERS = [
-  { time: "8:00 AM", label: "Morning Walk", icon: "🚶", done: true, color: "#43A047" },
-  { time: "9:00 AM", label: "Take Medication", icon: "💊", done: true, color: "#F59E0B" },
-  { time: "11:00 AM", label: "Call Priya", icon: "📞", done: false, color: "#2E7D73" },
-  { time: "1:00 PM", label: "Lunch", icon: "🍱", done: false, color: "#7E57C2" },
-  { time: "4:00 PM", label: "Evening Snack", icon: "🍎", done: false, color: "#F59E0B" },
-  { time: "8:00 PM", label: "Night Medication", icon: "💊", done: false, color: "#F59E0B" },
+  { time: "Morning", label: "Take a short walk", icon: "🚶", color: "#43A047" },
+  { time: "Midday", label: "Take a water break", icon: "💧", color: "#3179A8" },
+  { time: "Afternoon", label: "Call someone you know", icon: "📞", color: "#2E7D73" },
+  { time: "Evening", label: "Try a memory game", icon: "🧠", color: "#7E57C2" },
 ];
 
 function Reminders({ onBack }: { onBack: () => void }) {
-  const [done, setDone] = useState<boolean[]>(REMINDERS.map(r => r.done));
-  useEffect(() => {
- const loadReminders = async () => {
-  const user = auth.currentUser;
-
-  if (!user) return;
-
-  try {
-    const todayDoc = await getDoc(
-      doc(db, "patients", user.uid, "reminders", "today")
-    );
-
-    const todayKey = new Date().toLocaleDateString("en-CA");
-
-    if (todayDoc.exists()) {
-      const data = todayDoc.data();
-
-      // If the saved reminder state is from today, keep it
-      if (data.dateKey === todayKey) {
-        const savedDone = Array.isArray(data.done)
-          ? data.done
-          : REMINDERS.map(() => false);
-
-        setDone(savedDone);
-      } else {
-        // New day → reset all reminders
-        const freshDone = REMINDERS.map(() => false);
-
-        setDone(freshDone);
-
-        await setDoc(
-          doc(db, "patients", user.uid, "reminders", "today"),
-          {
-            reminders: REMINDERS,
-            done: freshDone,
-            dateKey: todayKey,
-            updatedAt: serverTimestamp(),
-          },
-          { merge: true }
-        );
-      }
-    } else {
-      // First time → create today's reminder state
-      const freshDone = REMINDERS.map(() => false);
-
-      setDone(freshDone);
-
-      await setDoc(
-        doc(db, "patients", user.uid, "reminders", "today"),
-        {
-          reminders: REMINDERS,
-          done: freshDone,
-          dateKey: todayKey,
-          updatedAt: serverTimestamp(),
-        }
-      );
+  const today = getReminderDate();
+  const userId = auth?.currentUser?.uid;
+  const storageKey = `mindsathi:practice-reminders:${today}`;
+  const blank = () => REMINDERS.map(() => false);
+  const [error, setError] = useState("");
+  const [done, setDone] = useState<boolean[]>(() => {
+    if (userId) return blank();
+    try {
+      const saved = JSON.parse(localStorage.getItem(storageKey) ?? "null");
+      if (Array.isArray(saved)) return REMINDERS.map((_, index) => saved[index] === true);
+    } catch {
+      // The checklist still works for this visit.
     }
-  } catch (error) {
-    console.error("Failed to load reminders:", error);
-  }
-};
+    return blank();
+  });
+  const [accountReminders, setAccountReminders] = useState<ReminderItem[]>([]);
+  const [ready, setReady] = useState(!userId);
 
-  loadReminders();
-}, []);
+  useEffect(() => {
+    if (!userId) return;
+    return onSnapshot(doc(db, "patients", userId, "reminders", "today"), (snapshot) => {
+      setAccountReminders(applyPendingReminders(userId, today, readReminderSchedule(snapshot.data(), today)));
+      setReady(true);
+    }, () => {
+      setError("Could not load your saved reminders.");
+    });
+  }, [today, userId]);
+
+  function toggleReminder(index: number) {
+    setError("");
+    if (!userId) {
+      const next = done.map((value, item) => item === index ? !value : value);
+      setDone(next);
+      try {
+        localStorage.setItem(storageKey, JSON.stringify(next));
+      } catch {
+        setError("This browser could not save the checklist for your next visit.");
+      }
+      return;
+    }
+    const selected = accountReminders[index];
+    const completed = !selected.isCompleted;
+    const next = accountReminders.map((item, itemIndex) =>
+      itemIndex === index ? { ...item, isCompleted: completed } : item);
+    setAccountReminders(next);
+    void queuePatientReminder(userId, today, selected.id, completed).catch(() => {
+      setError("Could not sync the reminder update. Check your connection and try again.");
+    });
+  }
+
+  const reminders = userId ? accountReminders.map((item) => ({
+    label: item.title,
+    time: item.time,
+    icon: item.category === "Medicine" ? "💊" : item.category === "Water" ? "💧" : "📅",
+    color: "#3179A8",
+    done: item.isCompleted,
+  })) : REMINDERS.map((item, index) => ({ ...item, done: done[index] }));
 
   return (
     <div className="h-full flex flex-col bg-[#FFFDF1]">
-      <StatusBar />
       <div className="ms-patient-header px-5 pt-3 pb-5 rounded-b-[32px] shadow-md">
         <div className="flex items-center gap-3">
           <BackButton onBack={onBack} light />
@@ -1927,43 +1845,25 @@ function Reminders({ onBack }: { onBack: () => void }) {
         </div>
       </div>
       <div className="flex-1 px-5 pt-5 overflow-y-auto flex flex-col gap-3 pb-6">
-        {REMINDERS.map((r, i) => (
-          <div key={i} className={`bg-white rounded-3xl px-5 py-4 shadow-sm border-2 flex items-center gap-4 transition-all ${done[i] ? "opacity-60 border-gray-100" : "border-[#FEF3C7]"}`}>
-            <div className="w-12 h-12 rounded-2xl flex items-center justify-center shadow-sm" style={{background: done[i] ? "#F5F5F5" : r.color + "22"}}>
+        {error && <p role="alert" className="text-rose-800">{error}</p>}
+        {ready && reminders.length === 0 && <p>No reminders are available for today.</p>}
+        {reminders.map((r, i) => (
+          <div key={i} className={`bg-white rounded-3xl px-5 py-4 shadow-sm border-2 flex items-center gap-4 transition-all ${r.done ? "opacity-60 border-gray-100" : "border-[#FEF3C7]"}`}>
+            <div className="w-12 h-12 rounded-2xl flex items-center justify-center shadow-sm" style={{background: r.done ? "#F5F5F5" : r.color + "22"}}>
               <span className="text-2xl">{r.icon}</span>
             </div>
             <div className="flex-1">
-              <p className={`font-bold text-base ${done[i] ? "line-through text-[#667066]" : "text-[#182019]"}`}>{r.label}</p>
+              <p className={`font-bold text-base ${r.done ? "line-through text-[#667066]" : "text-[#182019]"}`}>{r.label}</p>
               <p className="text-[#4F5A50] text-sm">{r.time}</p>
             </div>
             <button
-              onClick={async () => {
-  const newDone = done.map((v, j) => (j === i ? !v : v));
-  setDone(newDone);
-  const user = auth.currentUser;
-  if (!user) return;
-  try {
-   await setDoc(
-  doc(db, "patients", user.uid, "reminders", "today"),
-  {
-    reminders: REMINDERS.map((reminder, index) => ({
-      ...reminder,
-      isCompleted: Boolean(newDone[index]),
-    })),
-    done: newDone,
-    updatedAt: serverTimestamp(),
-  },
-  { merge: true }
-);
-
-console.log("REMINDERS SAVED SUCCESSFULLY");
-  } catch (error) {
-    console.error("Failed to save reminder state:", error);
-  }
-}}
-              className={`w-10 h-10 rounded-full border-2 flex items-center justify-center transition-all ${done[i] ? "bg-[#2F7D32] border-[#2F7D32]" : "border-gray-200 bg-white"}`}
+              onClick={() => toggleReminder(i)}
+              aria-label={r.label}
+              aria-pressed={r.done}
+              disabled={!ready}
+              className={`w-10 h-10 rounded-full border-2 flex items-center justify-center transition-all ${r.done ? "bg-[#2F7D32] border-[#2F7D32]" : "border-gray-200 bg-white"}`}
             >
-              {done[i] && <span className="text-white text-lg">✓</span>}
+              {r.done && <span className="text-white text-lg">✓</span>}
             </button>
           </div>
         ))}
@@ -2074,7 +1974,6 @@ const toggleListen = () => {
 
   return (
     <div className="h-full flex flex-col bg-[#F8FAFB]">
-      <StatusBar />
       <div className="bg-gradient-to-br from-[#2E7D73] to-[#1A5C54] px-5 pt-2 pb-5 rounded-b-[32px]">
         <div className="flex items-center gap-3">
           <BackButton onBack={onBack} light />
@@ -2143,7 +2042,7 @@ const toggleListen = () => {
 }
 
 // ─── Patient Profile ──────────────────────────────────────────────────────────
-function PatientProfile({ onBack }: { onBack: () => void }) {
+function PatientProfile({ onBack, onSignOut }: { onBack: () => void; onSignOut?: () => void }) {
   const [notifications, setNotifications] = useState(true);
   const [voiceReminders, setVoiceReminders] = useState(false);
 
@@ -2180,7 +2079,6 @@ function PatientProfile({ onBack }: { onBack: () => void }) {
 
   return (
     <div className="h-full flex flex-col bg-[#FFFDF1] overflow-y-auto">
-      <StatusBar />
 
       {/* Profile Header */}
       <div className="ms-patient-header ms-patient-header--profile px-5 pt-3 pb-5 rounded-b-[28px] shadow-sm">
@@ -2197,11 +2095,11 @@ function PatientProfile({ onBack }: { onBack: () => void }) {
           </div>
 
           <h3 className="text-white text-[26px] font-bold mt-2 tracking-tight leading-tight">
-            Ravi Kumar
+            {auth?.currentUser?.displayName || "MindSathi account"}
           </h3>
 
           <p className="text-[#EAF5E8]/90 text-[15px] font-medium mt-0.5">
-            Age 72
+            {auth?.currentUser?.email}
           </p>
         </div>
       </div>
@@ -2241,10 +2139,7 @@ function PatientProfile({ onBack }: { onBack: () => void }) {
         {/* Logout */}
         <button
           type="button"
-          onClick={async () => {
-            await signOut(auth);
-            window.location.reload();
-          }}
+          onClick={onSignOut}
           className="w-full min-h-[48px] py-3 bg-rose-50 border border-rose-200 text-rose-700 text-[15px] font-bold rounded-2xl hover:bg-rose-100 transition active:scale-95 cursor-pointer shadow-xs flex items-center justify-center gap-2"
         >
           <span>🚪</span>
@@ -2350,7 +2245,7 @@ function PictureRecall({ onBack }: { onBack: () => void }) {
   useEffect(() => {
   if (phase !== "result" || resultSaved.current) return;
 
-  const user = auth.currentUser;
+  const user = auth?.currentUser;
 
   if (!user) {
     console.error("No authenticated patient found.");
@@ -2420,7 +2315,6 @@ function PictureRecall({ onBack }: { onBack: () => void }) {
   // ── Intro ──
   if (phase === "intro") return (
     <div className="h-full flex flex-col bg-[#F8FAFB]">
-      <StatusBar />
       <div className="bg-gradient-to-br from-[#F57C00] to-[#E65100] px-5 pt-2 pb-5 rounded-b-[32px]">
         <div className="flex items-center gap-3">
           <BackButton onBack={onBack} light />
@@ -2452,7 +2346,6 @@ function PictureRecall({ onBack }: { onBack: () => void }) {
   // ── Remember ──
   if (phase === "remember") return (
     <div className="h-full flex flex-col bg-[#F8FAFB]">
-      <StatusBar />
       <div className="bg-gradient-to-br from-[#F57C00] to-[#E65100] px-5 pt-2 pb-5 rounded-b-[32px]">
         <div className="flex items-center gap-3 mb-3">
           <BackButton onBack={onBack} light />
@@ -2490,7 +2383,6 @@ function PictureRecall({ onBack }: { onBack: () => void }) {
   // ── Recall ──
   if (phase === "recall") return (
     <div className="h-full flex flex-col bg-[#F8FAFB]">
-      <StatusBar />
       <div className="bg-gradient-to-br from-[#F57C00] to-[#E65100] px-5 pt-2 pb-5 rounded-b-[32px]">
         <div className="flex items-center gap-3 mb-3">
           <BackButton onBack={() => { restart(); onBack(); }} light />
@@ -2558,7 +2450,6 @@ function PictureRecall({ onBack }: { onBack: () => void }) {
   // ── Result ──
   return (
     <div className="h-full flex flex-col bg-[#F8FAFB]">
-      <StatusBar />
       <div className="flex-1 flex flex-col items-center justify-center px-6 gap-6 animate-fade-in">
         <div className="text-8xl animate-bounce-gentle">🌟</div>
         <div className="text-center">
@@ -2898,7 +2789,7 @@ function FamiliarPlace({ onBack }: { onBack: () => void }) {
   useEffect(() => {
   if (phase !== "result" || resultSaved.current) return;
 
-  const user = auth.currentUser;
+  const user = auth?.currentUser;
 
   if (!user) {
     console.error("No authenticated patient found.");
@@ -2952,7 +2843,6 @@ function FamiliarPlace({ onBack }: { onBack: () => void }) {
   // ── Intro ──
   if (phase === "intro") return (
     <div className="h-full flex flex-col bg-[#F8FAFB]">
-      <StatusBar />
       <div className={`${accentBg} px-5 pt-2 pb-5 rounded-b-[32px]`}>
         <div className="flex items-center gap-3">
           <BackButton onBack={onBack} light />
@@ -2984,7 +2874,6 @@ function FamiliarPlace({ onBack }: { onBack: () => void }) {
   // ── Play ──
   if (phase === "play") return (
     <div className="h-full flex flex-col bg-[#F8FAFB]">
-      <StatusBar />
       <div className={`${accentBg} px-5 pt-2 pb-4 rounded-b-[32px]`}>
         <div className="flex items-center gap-3 mb-3">
           <BackButton onBack={() => { restart(); onBack(); }} light />
@@ -3041,7 +2930,6 @@ function FamiliarPlace({ onBack }: { onBack: () => void }) {
   // ── Result ──
   return (
     <div className="h-full flex flex-col bg-[#F8FAFB]">
-      <StatusBar />
       <div className="flex-1 flex flex-col items-center justify-center px-6 gap-6 animate-fade-in">
         <div className="text-8xl animate-bounce-gentle">🌟</div>
         <div className="text-center">
@@ -3082,17 +2970,33 @@ function FamiliarPlace({ onBack }: { onBack: () => void }) {
 }
 
 // ─── App Shell ────────────────────────────────────────────────────────────────
-export default function App() {
-  const [screen, setScreen] = useState<Screen>("patient-home");
+export default function App({ practice = false, onExit, onSignOut }: {
+  practice?: boolean;
+  onExit?: () => void;
+  onSignOut?: () => void;
+}) {
+  const home = practice ? "games" : "patient-home";
+  const [screen, setScreen] = useState<Screen>(home);
+  const online = useOnline();
 
   useEffect(() => {
-    const patient = auth.currentUser;
+    const uid = auth?.currentUser?.uid;
+    if (uid && online) {
+      void flushPatientReminders(uid).catch(() => {
+        console.warn("Pending reminder updates could not be synced.");
+      });
+    }
+  }, [online]);
+
+  useEffect(() => {
+    const patient = auth?.currentUser;
     if (!patient) return;
 
     return onSnapshot(
       collection(db, "patients", patient.uid, "gameResults"),
+      { includeMetadataChanges: true },
       (gameSnapshot) => {
-        if (gameSnapshot.metadata.hasPendingWrites) return;
+        if (!navigator.onLine || gameSnapshot.metadata.fromCache || gameSnapshot.metadata.hasPendingWrites) return;
         const gameHistory = gameSnapshot.docs.map((gameDoc) =>
           normalizeCognitiveGameResult(gameDoc.id, gameDoc.data())
         );
@@ -3104,54 +3008,70 @@ export default function App() {
     );
   }, []);
 
-  const nav = (s: Screen) => setScreen(s);
+  const nav = (s: Screen) => {
+    if (practice && ["patient-home", "patient-profile"].includes(s)) return;
+    setScreen(s);
+  };
 
   const renderScreen = () => {
     switch(screen) {
       case "patient-home": return <PatientHome onNav={nav} />;
-      case "brain-quest":     return <BrainQuest onBack={() => nav("patient-home")} />;
+      case "brain-quest":     return <BrainQuest onBack={() => nav(home)} />;
       case "games":
-  return <GamesLibrary onNav={nav} />;
+  return <GamesLibrary onNav={nav} practice={practice} />;
       case "memory-match":
-  return <MemoryMatch onBack={() => nav("patient-home")} />;
+  return <MemoryMatch onBack={() => nav(home)} />;
 
 case "focus-finder":
-  return <FocusFinder onBack={() => nav("patient-home")} />;
+  return <FocusFinder onBack={() => nav(home)} />;
 
 case "daily-life-recall":
-  return <DailyLifeRecall onBack={() => nav("patient-home")} />;
+  return <DailyLifeRecall onBack={() => nav(home)} />;
 
 case "pattern-path":
-  return <PatternPath onBack={() => nav("patient-home")} />;
+  return <PatternPath onBack={() => nav(home)} />;
 
 case "picture-recall":
-  return <PictureRecall onBack={() => nav("patient-home")} />;
+  return <PictureRecall onBack={() => nav(home)} />;
 
 case "familiar-place":
-  return <FamiliarPlace onBack={() => nav("patient-home")} />;
-      case "memory-garden":   return <MemoryGarden onBack={() => nav("patient-home")} />;
-      case "reminders":       return <Reminders onBack={() => nav("patient-home")} />;
+  return <FamiliarPlace onBack={() => nav(home)} />;
+      case "memory-garden":   return <MemoryGarden onBack={() => nav(home)} />;
+      case "reminders":       return <Reminders onBack={() => nav(home)} />;
       case "voice-assistant":
   return (
     <SaharaAiAssistant
       onNav={nav}
-      onBack={() => nav("patient-home")}
+      offlineOnly={practice}
+      onBack={() => nav(home)}
     />
   );
-      case "patient-profile": return <PatientProfile onBack={() => nav("patient-home")} />;
+      case "patient-profile": return <PatientProfile onBack={() => nav(home)} onSignOut={onSignOut} />;
     }
   };
 
   return (
-    <div className="ms-app-shell ms-patient-shell flex items-center justify-center min-h-screen overflow-x-hidden bg-[#B0BEC5]/20">
+    <div className="ms-app-shell ms-patient-shell">
       <div
-        className="ms-patient-device relative w-[390px] h-[844px] bg-[#FFFDF1] rounded-[44px] shadow-2xl overflow-hidden flex flex-col border border-gray-200"
-        style={{boxShadow:"0 32px 64px rgba(0,0,0,0.18), 0 0 0 1px rgba(255,255,255,0.5) inset"}}
+        className="ms-patient-device relative flex flex-col overflow-hidden"
       >
-        <div className="flex-1 overflow-hidden flex flex-col">
+        {(practice || !online) && (
+          <div className="ms-connection-bar">
+            <span role="status">{practice ? "Offline practice · This device only" : "Offline · Account updates sync when you reconnect"}</span>
+            {practice && <button type="button" onClick={onExit}>Exit practice</button>}
+          </div>
+        )}
+        <div className="flex-1 min-h-0 overflow-hidden flex flex-col">
           {renderScreen()}
         </div>
-        <BottomNav active={screen} onNav={nav} />
+        {practice ? (
+          <nav className="ms-bottom-nav ms-practice-nav" aria-label="Offline activities">
+            <button type="button" onClick={() => nav("games")}>Games</button>
+            <button type="button" onClick={() => nav("reminders")}>Reminders</button>
+            <button type="button" onClick={() => nav("memory-garden")}>Garden</button>
+            <button type="button" onClick={() => nav("voice-assistant")}>Sahara guide</button>
+          </nav>
+        ) : <BottomNav active={screen} onNav={nav} />}
       </div>
     </div>
   );

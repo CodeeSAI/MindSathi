@@ -1,5 +1,5 @@
 import { initializeApp } from "firebase/app";
-import { getAuth } from "firebase/auth";
+import { getAuth, type Auth } from "firebase/auth";
 import { getFirestore } from "firebase/firestore";
 
 const firebaseConfig = {
@@ -13,5 +13,17 @@ const firebaseConfig = {
 
 const app = initializeApp(firebaseConfig);
 
-export const auth = getAuth(app);
+function initializeAuth(): Auth | null {
+  try {
+    return getAuth(app);
+  } catch (error) {
+    if (typeof error === "object" && error !== null &&
+      "code" in error && error.code === "auth/invalid-api-key") {
+      return null;
+    }
+    throw error;
+  }
+}
+
+export const auth = initializeAuth();
 export const db = getFirestore(app);

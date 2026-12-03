@@ -589,7 +589,7 @@ export function PatternPath({ onBack }: { onBack: () => void }) {
     saveDailyGameDifficulty("pattern-path", evalResult.nextDifficulty);
 
     // Save with offline sync queue
-    const user = auth.currentUser;
+    const user = auth?.currentUser;
     const patientId = user ? user.uid : "demo_patient_ravi";
 
     saveGameTelemetryWithSync({
