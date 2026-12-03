@@ -34,8 +34,12 @@ export default function LandingPage({ onSignIn, onPractice, canPractice }: Landi
       </section>
       <section className="ms-landing-details" id="everyday-care">
         <div className="ms-details-heading">
-          <h2>Support for familiar routines.</h2>
-          <p>Made for older adults and the people who care for them.</p>
+          <div>
+            <h2>Support for familiar routines.</h2>
+            <p>Made for older adults and the people who care for them.</p>
+          </div>
+          <img className="ms-care-photo" src="/imagery/care-hero.webp"
+            alt="An older adult and a family member sharing a tablet at home" loading="lazy" />
         </div>
         <div className="ms-feature-grid">
           <article><Brain aria-hidden="true" /><h3>Memory games</h3><p>Practice recall and attention at your own pace.</p></article>

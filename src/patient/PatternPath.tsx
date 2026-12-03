@@ -1,3 +1,4 @@
+import { Visual } from "../components/Visual";
 import React, { useState, useEffect, useRef } from "react";
 import { auth } from "../firebase";
 import {
@@ -12,10 +13,10 @@ import {
 interface PatternPuzzle {
   id: string;
   patternType: "AB" | "ABC" | "AABB" | "MISSING_MIDDLE" | "PROGRESSIVE";
-  sequence: { emoji: string; label: string }[];
+  sequence: { visual: string; label: string }[];
   missingIndex: number; // usually at end (sequence.length - 1) or middle
-  correctAnswer: { emoji: string; label: string };
-  options: { emoji: string; label: string }[];
+  correctAnswer: { visual: string; label: string };
+  options: { visual: string; label: string }[];
   explanation: string;
 }
 
@@ -26,18 +27,18 @@ const PUZZLES_BY_LEVEL: Record<DifficultyLevel, PatternPuzzle[]> = {
       id: "lvl1-p1",
       patternType: "AB",
       sequence: [
-        { emoji: "🍎", label: "Apple" },
-        { emoji: "🍊", label: "Orange" },
-        { emoji: "🍎", label: "Apple" },
-        { emoji: "🍊", label: "Orange" },
-        { emoji: "❓", label: "What is next?" },
+        { visual: "apple", label: "Apple" },
+        { visual: "orange", label: "Orange" },
+        { visual: "apple", label: "Apple" },
+        { visual: "orange", label: "Orange" },
+        { visual: "target", label: "What is next?" },
       ],
       missingIndex: 4,
-      correctAnswer: { emoji: "🍎", label: "Apple" },
+      correctAnswer: { visual: "apple", label: "Apple" },
       options: [
-        { emoji: "🍎", label: "Apple" },
-        { emoji: "🍇", label: "Grapes" },
-        { emoji: "🥑", label: "Avocado" },
+        { visual: "apple", label: "Apple" },
+        { visual: "grapes", label: "Grapes" },
+        { visual: "avocado", label: "Avocado" },
       ],
       explanation: "Apple, Orange, Apple, Orange... so Apple comes next!",
     },
@@ -45,18 +46,18 @@ const PUZZLES_BY_LEVEL: Record<DifficultyLevel, PatternPuzzle[]> = {
       id: "lvl1-p2",
       patternType: "AB",
       sequence: [
-        { emoji: "☀️", label: "Sun" },
-        { emoji: "🌙", label: "Moon" },
-        { emoji: "☀️", label: "Sun" },
-        { emoji: "🌙", label: "Moon" },
-        { emoji: "❓", label: "What is next?" },
+        { visual: "sun", label: "Sun" },
+        { visual: "crescent-moon", label: "Moon" },
+        { visual: "sun", label: "Sun" },
+        { visual: "crescent-moon", label: "Moon" },
+        { visual: "target", label: "What is next?" },
       ],
       missingIndex: 4,
-      correctAnswer: { emoji: "☀️", label: "Sun" },
+      correctAnswer: { visual: "sun", label: "Sun" },
       options: [
-        { emoji: "☀️", label: "Sun" },
-        { emoji: "⭐", label: "Star" },
-        { emoji: "☁️", label: "Cloud" },
+        { visual: "sun", label: "Sun" },
+        { visual: "ceramic-star", label: "Star" },
+        { visual: "cloud", label: "Cloud" },
       ],
       explanation: "Sun, Moon, Sun, Moon... Sun is next!",
     },
@@ -64,18 +65,18 @@ const PUZZLES_BY_LEVEL: Record<DifficultyLevel, PatternPuzzle[]> = {
       id: "lvl1-p3",
       patternType: "AB",
       sequence: [
-        { emoji: "🌸", label: "Flower" },
-        { emoji: "🌿", label: "Leaf" },
-        { emoji: "🌸", label: "Flower" },
-        { emoji: "🌿", label: "Leaf" },
-        { emoji: "❓", label: "What is next?" },
+        { visual: "blossom", label: "Flower" },
+        { visual: "sprig", label: "Leaf" },
+        { visual: "blossom", label: "Flower" },
+        { visual: "sprig", label: "Leaf" },
+        { visual: "target", label: "What is next?" },
       ],
       missingIndex: 4,
-      correctAnswer: { emoji: "🌸", label: "Flower" },
+      correctAnswer: { visual: "blossom", label: "Flower" },
       options: [
-        { emoji: "🌸", label: "Flower" },
-        { emoji: "🍄", label: "Mushroom" },
-        { emoji: "🍂", label: "Dry Leaf" },
+        { visual: "blossom", label: "Flower" },
+        { visual: "mushroom", label: "Mushroom" },
+        { visual: "dry-leaf", label: "Dry Leaf" },
       ],
       explanation: "Flower and Leaf alternate nicely!",
     },
@@ -83,18 +84,18 @@ const PUZZLES_BY_LEVEL: Record<DifficultyLevel, PatternPuzzle[]> = {
       id: "lvl1-p4",
       patternType: "AB",
       sequence: [
-        { emoji: "☕", label: "Tea" },
-        { emoji: "🥞", label: "Pancake" },
-        { emoji: "☕", label: "Tea" },
-        { emoji: "🥞", label: "Pancake" },
-        { emoji: "❓", label: "What is next?" },
+        { visual: "cup", label: "Tea" },
+        { visual: "pancakes", label: "Pancake" },
+        { visual: "cup", label: "Tea" },
+        { visual: "pancakes", label: "Pancake" },
+        { visual: "target", label: "What is next?" },
       ],
       missingIndex: 4,
-      correctAnswer: { emoji: "☕", label: "Tea" },
+      correctAnswer: { visual: "cup", label: "Tea" },
       options: [
-        { emoji: "☕", label: "Tea" },
-        { emoji: "🥛", label: "Milk" },
-        { emoji: "🥣", label: "Soup" },
+        { visual: "cup", label: "Tea" },
+        { visual: "milk", label: "Milk" },
+        { visual: "bowl", label: "Soup" },
       ],
       explanation: "Tea, Pancake, Tea, Pancake... Next is Tea!",
     },
@@ -106,19 +107,19 @@ const PUZZLES_BY_LEVEL: Record<DifficultyLevel, PatternPuzzle[]> = {
       id: "lvl2-p1",
       patternType: "ABC",
       sequence: [
-        { emoji: "🔴", label: "Red" },
-        { emoji: "🟢", label: "Green" },
-        { emoji: "🔵", label: "Blue" },
-        { emoji: "🔴", label: "Red" },
-        { emoji: "🟢", label: "Green" },
-        { emoji: "❓", label: "What is next?" },
+        { visual: "red-circle", label: "Red" },
+        { visual: "green-circle", label: "Green" },
+        { visual: "blue-circle", label: "Blue" },
+        { visual: "red-circle", label: "Red" },
+        { visual: "green-circle", label: "Green" },
+        { visual: "target", label: "What is next?" },
       ],
       missingIndex: 5,
-      correctAnswer: { emoji: "🔵", label: "Blue" },
+      correctAnswer: { visual: "blue-circle", label: "Blue" },
       options: [
-        { emoji: "🔵", label: "Blue" },
-        { emoji: "🟡", label: "Yellow" },
-        { emoji: "🟣", label: "Purple" },
+        { visual: "blue-circle", label: "Blue" },
+        { visual: "yellow-circle", label: "Yellow" },
+        { visual: "purple-circle", label: "Purple" },
       ],
       explanation: "Red, Green, Blue in repeating order!",
     },
@@ -126,19 +127,19 @@ const PUZZLES_BY_LEVEL: Record<DifficultyLevel, PatternPuzzle[]> = {
       id: "lvl2-p2",
       patternType: "ABC",
       sequence: [
-        { emoji: "🐶", label: "Dog" },
-        { emoji: "🐱", label: "Cat" },
-        { emoji: "🐦", label: "Bird" },
-        { emoji: "🐶", label: "Dog" },
-        { emoji: "🐱", label: "Cat" },
-        { emoji: "❓", label: "What is next?" },
+        { visual: "dog", label: "Dog" },
+        { visual: "cat", label: "Cat" },
+        { visual: "bird", label: "Bird" },
+        { visual: "dog", label: "Dog" },
+        { visual: "cat", label: "Cat" },
+        { visual: "target", label: "What is next?" },
       ],
       missingIndex: 5,
-      correctAnswer: { emoji: "🐦", label: "Bird" },
+      correctAnswer: { visual: "bird", label: "Bird" },
       options: [
-        { emoji: "🐦", label: "Bird" },
-        { emoji: "🐠", label: "Fish" },
-        { emoji: "🐰", label: "Rabbit" },
+        { visual: "bird", label: "Bird" },
+        { visual: "goldfish", label: "Fish" },
+        { visual: "rabbit", label: "Rabbit" },
       ],
       explanation: "Dog, Cat, Bird repeat smoothly!",
     },
@@ -146,19 +147,19 @@ const PUZZLES_BY_LEVEL: Record<DifficultyLevel, PatternPuzzle[]> = {
       id: "lvl2-p3",
       patternType: "ABC",
       sequence: [
-        { emoji: "🍎", label: "Apple" },
-        { emoji: "🍌", label: "Banana" },
-        { emoji: "🍇", label: "Grapes" },
-        { emoji: "🍎", label: "Apple" },
-        { emoji: "🍌", label: "Banana" },
-        { emoji: "❓", label: "What is next?" },
+        { visual: "apple", label: "Apple" },
+        { visual: "banana", label: "Banana" },
+        { visual: "grapes", label: "Grapes" },
+        { visual: "apple", label: "Apple" },
+        { visual: "banana", label: "Banana" },
+        { visual: "target", label: "What is next?" },
       ],
       missingIndex: 5,
-      correctAnswer: { emoji: "🍇", label: "Grapes" },
+      correctAnswer: { visual: "grapes", label: "Grapes" },
       options: [
-        { emoji: "🍇", label: "Grapes" },
-        { emoji: "🍉", label: "Melon" },
-        { emoji: "🥝", label: "Kiwi" },
+        { visual: "grapes", label: "Grapes" },
+        { visual: "watermelon", label: "Melon" },
+        { visual: "kiwi", label: "Kiwi" },
       ],
       explanation: "Apple, Banana, then Grapes complete the trio.",
     },
@@ -166,19 +167,19 @@ const PUZZLES_BY_LEVEL: Record<DifficultyLevel, PatternPuzzle[]> = {
       id: "lvl2-p4",
       patternType: "ABC",
       sequence: [
-        { emoji: "🌻", label: "Sunflower" },
-        { emoji: "🌹", label: "Rose" },
-        { emoji: "🌷", label: "Tulip" },
-        { emoji: "🌻", label: "Sunflower" },
-        { emoji: "🌹", label: "Rose" },
-        { emoji: "❓", label: "What is next?" },
+        { visual: "sunflower", label: "Sunflower" },
+        { visual: "rose", label: "Rose" },
+        { visual: "tulip", label: "Tulip" },
+        { visual: "sunflower", label: "Sunflower" },
+        { visual: "rose", label: "Rose" },
+        { visual: "target", label: "What is next?" },
       ],
       missingIndex: 5,
-      correctAnswer: { emoji: "🌷", label: "Tulip" },
+      correctAnswer: { visual: "tulip", label: "Tulip" },
       options: [
-        { emoji: "🌷", label: "Tulip" },
-        { emoji: "🌼", label: "Daisy" },
-        { emoji: "🌸", label: "Blossom" },
+        { visual: "tulip", label: "Tulip" },
+        { visual: "daisy", label: "Daisy" },
+        { visual: "blossom", label: "Blossom" },
       ],
       explanation: "Sunflower, Rose, Tulip repeats!",
     },
@@ -190,19 +191,19 @@ const PUZZLES_BY_LEVEL: Record<DifficultyLevel, PatternPuzzle[]> = {
       id: "lvl3-p1",
       patternType: "AABB",
       sequence: [
-        { emoji: "⭐", label: "Star" },
-        { emoji: "⭐", label: "Star" },
-        { emoji: "🌙", label: "Moon" },
-        { emoji: "🌙", label: "Moon" },
-        { emoji: "⭐", label: "Star" },
-        { emoji: "❓", label: "What is next?" },
+        { visual: "ceramic-star", label: "Star" },
+        { visual: "ceramic-star", label: "Star" },
+        { visual: "crescent-moon", label: "Moon" },
+        { visual: "crescent-moon", label: "Moon" },
+        { visual: "ceramic-star", label: "Star" },
+        { visual: "target", label: "What is next?" },
       ],
       missingIndex: 5,
-      correctAnswer: { emoji: "⭐", label: "Star" },
+      correctAnswer: { visual: "ceramic-star", label: "Star" },
       options: [
-        { emoji: "⭐", label: "Star" },
-        { emoji: "🌙", label: "Moon" },
-        { emoji: "☀️", label: "Sun" },
+        { visual: "ceramic-star", label: "Star" },
+        { visual: "crescent-moon", label: "Moon" },
+        { visual: "sun", label: "Sun" },
       ],
       explanation: "Pairs of Stars and Moons: Two stars, two moons, now a second star!",
     },
@@ -210,19 +211,19 @@ const PUZZLES_BY_LEVEL: Record<DifficultyLevel, PatternPuzzle[]> = {
       id: "lvl3-p2",
       patternType: "AABB",
       sequence: [
-        { emoji: "🔷", label: "Blue Diamond" },
-        { emoji: "🔷", label: "Blue Diamond" },
-        { emoji: "🔶", label: "Orange Diamond" },
-        { emoji: "🔶", label: "Orange Diamond" },
-        { emoji: "🔷", label: "Blue Diamond" },
-        { emoji: "❓", label: "What is next?" },
+        { visual: "blue-diamond", label: "Blue Diamond" },
+        { visual: "blue-diamond", label: "Blue Diamond" },
+        { visual: "orange-diamond", label: "Orange Diamond" },
+        { visual: "orange-diamond", label: "Orange Diamond" },
+        { visual: "blue-diamond", label: "Blue Diamond" },
+        { visual: "target", label: "What is next?" },
       ],
       missingIndex: 5,
-      correctAnswer: { emoji: "🔷", label: "Blue Diamond" },
+      correctAnswer: { visual: "blue-diamond", label: "Blue Diamond" },
       options: [
-        { emoji: "🔷", label: "Blue Diamond" },
-        { emoji: "🔶", label: "Orange Diamond" },
-        { emoji: "🟢", label: "Green Circle" },
+        { visual: "blue-diamond", label: "Blue Diamond" },
+        { visual: "orange-diamond", label: "Orange Diamond" },
+        { visual: "green-circle", label: "Green Circle" },
       ],
       explanation: "Double blue, double orange, now double blue!",
     },
@@ -230,19 +231,19 @@ const PUZZLES_BY_LEVEL: Record<DifficultyLevel, PatternPuzzle[]> = {
       id: "lvl3-p3",
       patternType: "AABB",
       sequence: [
-        { emoji: "🌺", label: "Hibiscus" },
-        { emoji: "🌺", label: "Hibiscus" },
-        { emoji: "🌻", label: "Sunflower" },
-        { emoji: "🌻", label: "Sunflower" },
-        { emoji: "🌺", label: "Hibiscus" },
-        { emoji: "❓", label: "What is next?" },
+        { visual: "hibiscus", label: "Hibiscus" },
+        { visual: "hibiscus", label: "Hibiscus" },
+        { visual: "sunflower", label: "Sunflower" },
+        { visual: "sunflower", label: "Sunflower" },
+        { visual: "hibiscus", label: "Hibiscus" },
+        { visual: "target", label: "What is next?" },
       ],
       missingIndex: 5,
-      correctAnswer: { emoji: "🌺", label: "Hibiscus" },
+      correctAnswer: { visual: "hibiscus", label: "Hibiscus" },
       options: [
-        { emoji: "🌺", label: "Hibiscus" },
-        { emoji: "🌻", label: "Sunflower" },
-        { emoji: "🌹", label: "Rose" },
+        { visual: "hibiscus", label: "Hibiscus" },
+        { visual: "sunflower", label: "Sunflower" },
+        { visual: "rose", label: "Rose" },
       ],
       explanation: "Two hibiscuses follow two sunflowers.",
     },
@@ -250,19 +251,19 @@ const PUZZLES_BY_LEVEL: Record<DifficultyLevel, PatternPuzzle[]> = {
       id: "lvl3-p4",
       patternType: "AABB",
       sequence: [
-        { emoji: "🚗", label: "Car" },
-        { emoji: "🚗", label: "Car" },
-        { emoji: "🚲", label: "Bike" },
-        { emoji: "🚲", label: "Bike" },
-        { emoji: "🚗", label: "Car" },
-        { emoji: "❓", label: "What is next?" },
+        { visual: "car", label: "Car" },
+        { visual: "car", label: "Car" },
+        { visual: "bicycle", label: "Bike" },
+        { visual: "bicycle", label: "Bike" },
+        { visual: "car", label: "Car" },
+        { visual: "target", label: "What is next?" },
       ],
       missingIndex: 5,
-      correctAnswer: { emoji: "🚗", label: "Car" },
+      correctAnswer: { visual: "car", label: "Car" },
       options: [
-        { emoji: "🚗", label: "Car" },
-        { emoji: "🚲", label: "Bike" },
-        { emoji: "🚌", label: "Bus" },
+        { visual: "car", label: "Car" },
+        { visual: "bicycle", label: "Bike" },
+        { visual: "bus", label: "Bus" },
       ],
       explanation: "Two cars, two bikes, two cars!",
     },
@@ -274,20 +275,20 @@ const PUZZLES_BY_LEVEL: Record<DifficultyLevel, PatternPuzzle[]> = {
       id: "lvl4-p1",
       patternType: "MISSING_MIDDLE",
       sequence: [
-        { emoji: "🍇", label: "Grapes" },
-        { emoji: "🍉", label: "Watermelon" },
-        { emoji: "❓", label: "Missing item" },
-        { emoji: "🍉", label: "Watermelon" },
-        { emoji: "🍇", label: "Grapes" },
-        { emoji: "🍉", label: "Watermelon" },
+        { visual: "grapes", label: "Grapes" },
+        { visual: "watermelon", label: "Watermelon" },
+        { visual: "target", label: "Missing item" },
+        { visual: "watermelon", label: "Watermelon" },
+        { visual: "grapes", label: "Grapes" },
+        { visual: "watermelon", label: "Watermelon" },
       ],
       missingIndex: 2,
-      correctAnswer: { emoji: "🍇", label: "Grapes" },
+      correctAnswer: { visual: "grapes", label: "Grapes" },
       options: [
-        { emoji: "🍇", label: "Grapes" },
-        { emoji: "🍓", label: "Strawberry" },
-        { emoji: "🫐", label: "Blueberries" },
-        { emoji: "🍒", label: "Cherries" },
+        { visual: "grapes", label: "Grapes" },
+        { visual: "strawberry", label: "Strawberry" },
+        { visual: "blueberries", label: "Blueberries" },
+        { visual: "cherries", label: "Cherries" },
       ],
       explanation: "Grapes and Watermelon alternate; Grapes fills the middle gap!",
     },
@@ -295,20 +296,20 @@ const PUZZLES_BY_LEVEL: Record<DifficultyLevel, PatternPuzzle[]> = {
       id: "lvl4-p2",
       patternType: "MISSING_MIDDLE",
       sequence: [
-        { emoji: "🔔", label: "Bell" },
-        { emoji: "⏰", label: "Alarm" },
-        { emoji: "🔔", label: "Bell" },
-        { emoji: "❓", label: "Missing item" },
-        { emoji: "🔔", label: "Bell" },
-        { emoji: "⏰", label: "Alarm" },
+        { visual: "bell", label: "Bell" },
+        { visual: "alarm-clock", label: "Alarm" },
+        { visual: "bell", label: "Bell" },
+        { visual: "target", label: "Missing item" },
+        { visual: "bell", label: "Bell" },
+        { visual: "alarm-clock", label: "Alarm" },
       ],
       missingIndex: 3,
-      correctAnswer: { emoji: "⏰", label: "Alarm" },
+      correctAnswer: { visual: "alarm-clock", label: "Alarm" },
       options: [
-        { emoji: "⏰", label: "Alarm" },
-        { emoji: "⏳", label: "Hourglass" },
-        { emoji: "🕯️", label: "Candle" },
-        { emoji: "📻", label: "Radio" },
+        { visual: "alarm-clock", label: "Alarm" },
+        { visual: "hourglass", label: "Hourglass" },
+        { visual: "candle", label: "Candle" },
+        { visual: "radio", label: "Radio" },
       ],
       explanation: "The alarm clock completes the rhythmic chime sequence.",
     },
@@ -316,20 +317,20 @@ const PUZZLES_BY_LEVEL: Record<DifficultyLevel, PatternPuzzle[]> = {
       id: "lvl4-p3",
       patternType: "MISSING_MIDDLE",
       sequence: [
-        { emoji: "☕", label: "Teacup" },
-        { emoji: "🫖", label: "Teapot" },
-        { emoji: "☕", label: "Teacup" },
-        { emoji: "❓", label: "Missing item" },
-        { emoji: "☕", label: "Teacup" },
-        { emoji: "🫖", label: "Teapot" },
+        { visual: "cup", label: "Teacup" },
+        { visual: "teapot", label: "Teapot" },
+        { visual: "cup", label: "Teacup" },
+        { visual: "target", label: "Missing item" },
+        { visual: "cup", label: "Teacup" },
+        { visual: "teapot", label: "Teapot" },
       ],
       missingIndex: 3,
-      correctAnswer: { emoji: "🫖", label: "Teapot" },
+      correctAnswer: { visual: "teapot", label: "Teapot" },
       options: [
-        { emoji: "🫖", label: "Teapot" },
-        { emoji: "🥛", label: "Milk" },
-        { emoji: "🍯", label: "Honey" },
-        { emoji: "🥣", label: "Bowl" },
+        { visual: "teapot", label: "Teapot" },
+        { visual: "milk", label: "Milk" },
+        { visual: "honey", label: "Honey" },
+        { visual: "bowl", label: "Bowl" },
       ],
       explanation: "Teacup, Teapot alternating.",
     },
@@ -337,20 +338,20 @@ const PUZZLES_BY_LEVEL: Record<DifficultyLevel, PatternPuzzle[]> = {
       id: "lvl4-p4",
       patternType: "MISSING_MIDDLE",
       sequence: [
-        { emoji: "👟", label: "Shoe" },
-        { emoji: "👒", label: "Hat" },
-        { emoji: "🧣", label: "Scarf" },
-        { emoji: "👟", label: "Shoe" },
-        { emoji: "❓", label: "Missing item" },
-        { emoji: "🧣", label: "Scarf" },
+        { visual: "shoes", label: "Shoe" },
+        { visual: "sunhat", label: "Hat" },
+        { visual: "scarf", label: "Scarf" },
+        { visual: "shoes", label: "Shoe" },
+        { visual: "target", label: "Missing item" },
+        { visual: "scarf", label: "Scarf" },
       ],
       missingIndex: 4,
-      correctAnswer: { emoji: "👒", label: "Hat" },
+      correctAnswer: { visual: "sunhat", label: "Hat" },
       options: [
-        { emoji: "👒", label: "Hat" },
-        { emoji: "🧤", label: "Gloves" },
-        { emoji: "🕶️", label: "Glasses" },
-        { emoji: "🧦", label: "Socks" },
+        { visual: "sunhat", label: "Hat" },
+        { visual: "gloves", label: "Gloves" },
+        { visual: "sunglasses", label: "Glasses" },
+        { visual: "socks", label: "Socks" },
       ],
       explanation: "Shoe, Hat, Scarf in sequence.",
     },
@@ -362,20 +363,20 @@ const PUZZLES_BY_LEVEL: Record<DifficultyLevel, PatternPuzzle[]> = {
       id: "lvl5-p1",
       patternType: "PROGRESSIVE",
       sequence: [
-        { emoji: "🌱", label: "Seedling" },
-        { emoji: "🌿", label: "Branch" },
-        { emoji: "🌳", label: "Full Tree" },
-        { emoji: "🌱", label: "Seedling" },
-        { emoji: "🌿", label: "Branch" },
-        { emoji: "❓", label: "Next growth" },
+        { visual: "seedling", label: "Seedling" },
+        { visual: "sprig", label: "Branch" },
+        { visual: "tree", label: "Full Tree" },
+        { visual: "seedling", label: "Seedling" },
+        { visual: "sprig", label: "Branch" },
+        { visual: "target", label: "Next growth" },
       ],
       missingIndex: 5,
-      correctAnswer: { emoji: "🌳", label: "Full Tree" },
+      correctAnswer: { visual: "tree", label: "Full Tree" },
       options: [
-        { emoji: "🌳", label: "Full Tree" },
-        { emoji: "🪵", label: "Wood" },
-        { emoji: "🍂", label: "Fallen Leaf" },
-        { emoji: "🍄", label: "Mushroom" },
+        { visual: "tree", label: "Full Tree" },
+        { visual: "log", label: "Wood" },
+        { visual: "dry-leaf", label: "Fallen Leaf" },
+        { visual: "mushroom", label: "Mushroom" },
       ],
       explanation: "The growth cycle repeats: Sprout, Leaf, Tree!",
     },
@@ -383,20 +384,20 @@ const PUZZLES_BY_LEVEL: Record<DifficultyLevel, PatternPuzzle[]> = {
       id: "lvl5-p2",
       patternType: "PROGRESSIVE",
       sequence: [
-        { emoji: "🌑", label: "New Moon" },
-        { emoji: "🌓", label: "Half Moon" },
-        { emoji: "🌕", label: "Full Moon" },
-        { emoji: "🌑", label: "New Moon" },
-        { emoji: "🌓", label: "Half Moon" },
-        { emoji: "❓", label: "Next moon" },
+        { visual: "new-moon", label: "New Moon" },
+        { visual: "half-moon", label: "Half Moon" },
+        { visual: "full-moon", label: "Full Moon" },
+        { visual: "new-moon", label: "New Moon" },
+        { visual: "half-moon", label: "Half Moon" },
+        { visual: "target", label: "Next moon" },
       ],
       missingIndex: 5,
-      correctAnswer: { emoji: "🌕", label: "Full Moon" },
+      correctAnswer: { visual: "full-moon", label: "Full Moon" },
       options: [
-        { emoji: "🌕", label: "Full Moon" },
-        { emoji: "☀️", label: "Sun" },
-        { emoji: "⭐", label: "Star" },
-        { emoji: "☁️", label: "Cloud" },
+        { visual: "full-moon", label: "Full Moon" },
+        { visual: "sun", label: "Sun" },
+        { visual: "ceramic-star", label: "Star" },
+        { visual: "cloud", label: "Cloud" },
       ],
       explanation: "Moon phases growing from dark to full bright light!",
     },
@@ -404,20 +405,20 @@ const PUZZLES_BY_LEVEL: Record<DifficultyLevel, PatternPuzzle[]> = {
       id: "lvl5-p3",
       patternType: "PROGRESSIVE",
       sequence: [
-        { emoji: "1️⃣", label: "One" },
-        { emoji: "2️⃣", label: "Two" },
-        { emoji: "3️⃣", label: "Three" },
-        { emoji: "1️⃣", label: "One" },
-        { emoji: "2️⃣", label: "Two" },
-        { emoji: "❓", label: "Next number" },
+        { visual: "1", label: "One" },
+        { visual: "2", label: "Two" },
+        { visual: "3", label: "Three" },
+        { visual: "1", label: "One" },
+        { visual: "2", label: "Two" },
+        { visual: "target", label: "Next number" },
       ],
       missingIndex: 5,
-      correctAnswer: { emoji: "3️⃣", label: "Three" },
+      correctAnswer: { visual: "3", label: "Three" },
       options: [
-        { emoji: "3️⃣", label: "Three" },
-        { emoji: "4️⃣", label: "Four" },
-        { emoji: "5️⃣", label: "Five" },
-        { emoji: "0️⃣", label: "Zero" },
+        { visual: "3", label: "Three" },
+        { visual: "4", label: "Four" },
+        { visual: "5", label: "Five" },
+        { visual: "0", label: "Zero" },
       ],
       explanation: "Counting sequence 1, 2, 3 repeats.",
     },
@@ -425,20 +426,20 @@ const PUZZLES_BY_LEVEL: Record<DifficultyLevel, PatternPuzzle[]> = {
       id: "lvl5-p4",
       patternType: "PROGRESSIVE",
       sequence: [
-        { emoji: "🔴", label: "Red Circle" },
-        { emoji: "🔺", label: "Red Triangle" },
-        { emoji: "🟥", label: "Red Square" },
-        { emoji: "🔴", label: "Red Circle" },
-        { emoji: "🔺", label: "Red Triangle" },
-        { emoji: "❓", label: "Next shape" },
+        { visual: "red-circle", label: "Red Circle" },
+        { visual: "red-triangle", label: "Red Triangle" },
+        { visual: "red-square", label: "Red Square" },
+        { visual: "red-circle", label: "Red Circle" },
+        { visual: "red-triangle", label: "Red Triangle" },
+        { visual: "target", label: "Next shape" },
       ],
       missingIndex: 5,
-      correctAnswer: { emoji: "🟥", label: "Red Square" },
+      correctAnswer: { visual: "red-square", label: "Red Square" },
       options: [
-        { emoji: "🟥", label: "Red Square" },
-        { emoji: "🔷", label: "Blue Diamond" },
-        { emoji: "⭐", label: "Star" },
-        { emoji: "🟢", label: "Green Circle" },
+        { visual: "red-square", label: "Red Square" },
+        { visual: "blue-diamond", label: "Blue Diamond" },
+        { visual: "ceramic-star", label: "Star" },
+        { visual: "green-circle", label: "Green Circle" },
       ],
       explanation: "Circle, Triangle, Square repeats with red shapes.",
     },
@@ -492,15 +493,15 @@ export function PatternPath({ onBack }: { onBack: () => void }) {
     return () => clearInterval(timer);
   }, [isGameOver]);
 
-  const handleSelectOption = (opt: { emoji: string; label: string }) => {
-    if (isGameOver || eliminatedOptions.includes(opt.emoji)) return;
+  const handleSelectOption = (opt: { visual: string; label: string }) => {
+    if (isGameOver || eliminatedOptions.includes(opt.visual)) return;
 
     const now = Date.now();
     const rt = (now - puzzleStartTimeRef.current) / 1000;
     responseTimesRef.current.push(rt);
     lastActionTimeRef.current = now;
 
-    if (opt.emoji === currentPuzzle.correctAnswer.emoji) {
+    if (opt.visual === currentPuzzle.correctAnswer.visual) {
       // Correct!
       setCorrectCount((c) => c + 1);
       setShowExplanation(true);
@@ -521,9 +522,9 @@ export function PatternPath({ onBack }: { onBack: () => void }) {
     } else {
       // Wrong option selected
       setIncorrectAttempts((i) => i + 1);
-      setWrongShakeOption(opt.emoji);
+      setWrongShakeOption(opt.visual);
       setTimeout(() => setWrongShakeOption(null), 600);
-      setEliminatedOptions((prev) => [...prev, opt.emoji]);
+      setEliminatedOptions((prev) => [...prev, opt.visual]);
     }
   };
 
@@ -534,12 +535,12 @@ export function PatternPath({ onBack }: { onBack: () => void }) {
     // Eliminate 1 wrong option
     const wrongOnes = currentPuzzle.options.filter(
       (o) =>
-        o.emoji !== currentPuzzle.correctAnswer.emoji &&
-        !eliminatedOptions.includes(o.emoji)
+        o.visual !== currentPuzzle.correctAnswer.visual &&
+        !eliminatedOptions.includes(o.visual)
     );
 
     if (wrongOnes.length > 0) {
-      setEliminatedOptions((prev) => [...prev, wrongOnes[0].emoji]);
+      setEliminatedOptions((prev) => [...prev, wrongOnes[0].visual]);
     }
   };
 
@@ -700,9 +701,8 @@ export function PatternPath({ onBack }: { onBack: () => void }) {
                       }`}
                     >
                       <span className="text-3xl">
-                        {isQuestion && showExplanation
-                          ? currentPuzzle.correctAnswer.emoji
-                          : item.emoji}
+                        <Visual id={isQuestion && showExplanation ? currentPuzzle.correctAnswer.visual : item.visual}
+                          label={isQuestion && showExplanation ? currentPuzzle.correctAnswer.label : item.label} />
                       </span>
                     </div>
                   );
@@ -725,12 +725,12 @@ export function PatternPath({ onBack }: { onBack: () => void }) {
               </p>
               <div className="grid grid-cols-3 sm:grid-cols-4 gap-2.5">
                 {currentPuzzle.options.map((opt) => {
-                  const isEliminated = eliminatedOptions.includes(opt.emoji);
-                  const isShaking = wrongShakeOption === opt.emoji;
+                  const isEliminated = eliminatedOptions.includes(opt.visual);
+                  const isShaking = wrongShakeOption === opt.visual;
 
                   return (
                     <button
-                      key={opt.emoji}
+                      key={opt.visual}
                       onClick={() => handleSelectOption(opt)}
                       disabled={isEliminated}
                       className={`py-4 rounded-2xl flex flex-col items-center justify-center gap-1 transition-all active:scale-90 ${
@@ -741,7 +741,7 @@ export function PatternPath({ onBack }: { onBack: () => void }) {
                           : "bg-white border-2 border-slate-200/80 hover:border-teal-500 shadow-sm"
                       }`}
                     >
-                      <span className="text-3xl">{opt.emoji}</span>
+                      <span className="text-3xl"><Visual id={opt.visual} /></span>
                       <span className="text-[11px] font-bold text-slate-700">{opt.label}</span>
                     </button>
                   );
@@ -755,7 +755,7 @@ export function PatternPath({ onBack }: { onBack: () => void }) {
                 onClick={handleUseHint}
                 className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-extrabold active:scale-95 transition-transform"
               >
-                <span>💡</span>
+                <span><Visual id="lamp" /></span>
                 <span>Gentle Hint {hintsUsed > 0 ? `(${hintsUsed})` : ""}</span>
               </button>
 
@@ -768,7 +768,7 @@ export function PatternPath({ onBack }: { onBack: () => void }) {
           /* Completion Feedback */
           <div className="w-full max-w-sm bg-white border border-slate-200 rounded-3xl p-6 shadow-md text-center my-auto space-y-4">
             <div className="w-16 h-16 rounded-full bg-teal-50 border-2 border-teal-500 flex items-center justify-center mx-auto text-3xl shadow-sm">
-              🧩
+              <Visual id="puzzle" />
             </div>
 
             <div>

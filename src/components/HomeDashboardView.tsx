@@ -1,3 +1,4 @@
+import { Visual } from "./Visual";
 import React from 'react';
 import {
   PatientProfile,
@@ -112,18 +113,18 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({
     const name = gameName.toLowerCase();
 
     if (name.includes('picture')) {
-      return '🖼️';
+      return "picture-frame";
     }
 
     if (name.includes('familiar')) {
-      return '🏠';
+      return "home";
     }
 
     if (name.includes('memory')) {
-      return '🧩';
+      return "puzzle";
     }
 
-    return '🧠';
+    return "brain";
   };
 
   /* ---------------- GAME SCORE ---------------- */
@@ -186,11 +187,9 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({
 
           <div className="relative shrink-0">
 
-            <img
-              src={patient.photoUrl}
-              alt={patient.fullName}
-              className="w-14 h-14 rounded-full object-cover ring-2 ring-emerald-500/20"
-            />
+            {patient.photoUrl ? (
+              <img src={patient.photoUrl} alt="" className="w-14 h-14 rounded-full object-cover ring-2 ring-emerald-500/20" />
+            ) : <Visual id="user" className="text-4xl text-emerald-700" />}
 
             <span
               className={`absolute bottom-0 right-0 w-4 h-4 rounded-full border-2 border-white flex items-center justify-center text-[8px] text-white ${
@@ -492,7 +491,7 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({
                   <div className="flex items-center gap-3">
 
                     <div className="w-10 h-10 rounded-xl bg-white border border-slate-200 flex items-center justify-center text-lg">
-                      {getGameIcon(game.gameName)}
+                      <Visual id={getGameIcon(game.gameName)} />
                     </div>
 
                     <div className="flex-1 min-w-0">

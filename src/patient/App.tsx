@@ -1,3 +1,4 @@
+import { Visual, gardenVisual } from "../components/Visual";
 import React, { useEffect, useRef, useState } from "react";
 import { addDoc, collection, doc, getDoc, onSnapshot, serverTimestamp, setDoc } from "firebase/firestore";
 import { auth, db } from "../firebase";
@@ -50,11 +51,11 @@ type Screen =
 // ─── Shared Components ────────────────────────────────────────────────────────
 function BottomNav({ active, onNav }: { active: string; onNav: (s: Screen) => void }) {
   const items = [
-    { icon: "🏠", label: "Home", screen: "patient-home" as Screen, activeColor: "text-[#2F7D32]" },
-    { icon: "🎮", label: "Games", screen: "games" as Screen, activeColor: "text-[#6956B6]" },
-    { icon: "🌱", label: "Garden", screen: "memory-garden" as Screen, activeColor: "text-[#2F7D32]" },
-    { icon: "⏰", label: "Reminders", screen: "reminders" as Screen, activeColor: "text-[#C58A17]" },
-    { icon: "👤", label: "Profile", screen: "patient-profile" as Screen, activeColor: "text-[#3179A8]" },
+    { icon: "home", label: "Home", screen: "patient-home" as Screen, activeColor: "text-[#2F7D32]" },
+    { icon: "game", label: "Games", screen: "games" as Screen, activeColor: "text-[#6956B6]" },
+    { icon: "seedling", label: "Garden", screen: "memory-garden" as Screen, activeColor: "text-[#2F7D32]" },
+    { icon: "alarm-clock", label: "Reminders", screen: "reminders" as Screen, activeColor: "text-[#C58A17]" },
+    { icon: "user", label: "Profile", screen: "patient-profile" as Screen, activeColor: "text-[#3179A8]" },
   ];
   return (
     <div className="ms-bottom-nav flex pb-5 pt-2 px-2 z-30">
@@ -70,7 +71,7 @@ function BottomNav({ active, onNav }: { active: string; onNav: (s: Screen) => vo
               isActive ? `${item.activeColor} ms-nav-active-pill font-bold` : "text-[#4F5A50] hover:text-[#182019]"
             }`}
           >
-            <span className="text-2xl leading-none">{item.icon}</span>
+            <span className="text-2xl leading-none"><Visual id={item.icon} /></span>
             <span className={`text-[12px] leading-tight ${isActive ? "font-bold text-[#182019]" : "font-medium"}`}>
               {item.label}
             </span>
@@ -86,42 +87,42 @@ function GamesLibrary({ onNav, practice }: { onNav: (s: Screen) => void; practic
       id: "memory-match" as Screen,
       title: "Memory Match",
       description: "Match cards and train your memory",
-      icon: "🃏",
+      icon: "cards",
       color: "from-purple-500 to-indigo-600",
     },
     {
       id: "focus-finder" as Screen,
       title: "Focus Finder",
       description: "Find the target and improve attention",
-      icon: "🎯",
+      icon: "focus",
       color: "from-teal-500 to-cyan-600",
     },
     {
       id: "daily-life-recall" as Screen,
       title: "Daily Life Recall",
       description: "Remember everyday routine activities",
-      icon: "🗓️",
+      icon: "calendar",
       color: "from-amber-500 to-orange-600",
     },
     {
       id: "pattern-path" as Screen,
       title: "Pattern Path",
       description: "Follow patterns and build reasoning",
-      icon: "🧩",
+      icon: "puzzle",
       color: "from-sky-500 to-blue-600",
     },
     {
       id: "picture-recall" as Screen,
       title: "Picture Recall",
       description: "Remember familiar pictures and objects",
-      icon: "🖼️",
+      icon: "picture-frame",
       color: "from-pink-500 to-rose-600",
     },
     {
       id: "familiar-place" as Screen,
       title: "Familiar Place",
       description: "Recognize familiar places and memories",
-      icon: "📍",
+      icon: "map",
       color: "from-emerald-500 to-green-600",
     },
   ];
@@ -146,7 +147,7 @@ function GamesLibrary({ onNav, practice }: { onNav: (s: Screen) => void; practic
             </p>
 
             <h1 className="text-2xl font-extrabold text-white">
-              All Games 🧠
+              All Games <Visual id="brain" />
             </h1>
           </div>
         </div>
@@ -169,7 +170,7 @@ function GamesLibrary({ onNav, practice }: { onNav: (s: Screen) => void; practic
               <div
                 className={`w-14 h-14 rounded-2xl bg-gradient-to-br ${game.color} flex items-center justify-center text-3xl shadow-sm flex-shrink-0`}
               >
-                {game.icon}
+                <Visual id={game.icon} />
               </div>
 
               <div className="flex-1 min-w-0">
@@ -491,7 +492,7 @@ function PatientHome({ onNav }: { onNav: (s: Screen) => void }) {
       title: "Memory Match",
       domain: "Working Memory",
       desc: "Card matching & visual pairs",
-      icon: "🃏",
+      icon: "cards",
       level: memoryLevel,
       bg: "bg-violet-50/80",
       border: "border-violet-200/70",
@@ -504,8 +505,8 @@ function PatientHome({ onNav }: { onNav: (s: Screen) => void }) {
       id: "focus-finder" as Screen,
       title: "Focus Finder",
       domain: "Attention Focus",
-      desc: "Spot target symbols quickly",
-      icon: "🎯",
+      desc: "Find the matching picture",
+      icon: "focus",
       level: focusLevel,
       bg: "bg-sky-50/80",
       border: "border-sky-200/70",
@@ -519,7 +520,7 @@ function PatientHome({ onNav }: { onNav: (s: Screen) => void }) {
       title: "Daily Life Recall",
       domain: "Routine Recall",
       desc: "Order everyday routine steps",
-      icon: "🗓️",
+      icon: "calendar",
       level: recallLevel,
       bg: "bg-amber-50/80",
       border: "border-amber-200/70",
@@ -533,7 +534,7 @@ function PatientHome({ onNav }: { onNav: (s: Screen) => void }) {
       title: "Pattern Path",
       domain: "Pattern Logic",
       desc: "Visual sequence reasoning",
-      icon: "🧩",
+      icon: "puzzle",
       level: patternLevel,
       bg: "bg-rose-50/80",
       border: "border-rose-200/70",
@@ -572,7 +573,7 @@ function PatientHome({ onNav }: { onNav: (s: Screen) => void }) {
             </p>
 
             <h1 className="text-3xl font-extrabold text-white leading-tight">
-              {auth?.currentUser?.displayName || "Welcome back"} 👋
+              {auth?.currentUser?.displayName || "Welcome back"} <Visual id="hand" />
             </h1>
 
             <p className="text-[#EAF5E8]/90 text-sm mt-0.5">
@@ -588,7 +589,7 @@ function PatientHome({ onNav }: { onNav: (s: Screen) => void }) {
             aria-label="View Patient Profile"
           >
             <span className="text-3xl">
-              👴
+              <Visual id="user" />
             </span>
           </button>
 
@@ -600,7 +601,7 @@ function PatientHome({ onNav }: { onNav: (s: Screen) => void }) {
 
           <div className="ms-stat-panel ms-stat-panel--stars flex-1 rounded-2xl px-3 py-2.5 flex items-center gap-2">
             <span className="ms-stat-icon ms-stat-icon--stars text-xl">
-              ⭐
+              <Visual id="star" />
             </span>
 
             <div className="min-w-0">
@@ -616,7 +617,7 @@ function PatientHome({ onNav }: { onNav: (s: Screen) => void }) {
 
           <div className="ms-stat-panel ms-stat-panel--streak flex-1 rounded-2xl px-3 py-2.5 flex items-center gap-2">
             <span className="ms-stat-icon ms-stat-icon--streak text-xl">
-              🔥
+              <Visual id="flame" />
             </span>
 
             <div className="min-w-0">
@@ -632,7 +633,7 @@ function PatientHome({ onNav }: { onNav: (s: Screen) => void }) {
 
           <div className="ms-stat-panel ms-stat-panel--badges flex-1 rounded-2xl px-3 py-2.5 flex items-center gap-2">
             <span className="ms-stat-icon ms-stat-icon--badges text-xl">
-              🏅
+              <Visual id="medal" />
             </span>
 
             <div className="min-w-0">
@@ -667,7 +668,7 @@ function PatientHome({ onNav }: { onNav: (s: Screen) => void }) {
 
             <div>
               <p className="text-[#2F7D32] text-xs font-bold uppercase tracking-wider">
-                ✨ Today's Journey
+                <Visual id="sparkles" /> Today's Journey
               </p>
 
               <h2 className="text-2xl font-extrabold text-[#182019] mt-1">
@@ -680,7 +681,7 @@ function PatientHome({ onNav }: { onNav: (s: Screen) => void }) {
             </div>
 
             <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-rose-100 via-pink-100 to-purple-100 border border-rose-200/60 shadow-xs flex items-center justify-center text-4xl flex-shrink-0">
-              🧠
+              <Visual id="brain" />
             </div>
 
           </div>
@@ -748,7 +749,7 @@ function PatientHome({ onNav }: { onNav: (s: Screen) => void }) {
                     >
                       {game.isCompleted
                         ? "✓"
-                        : game.icon}
+                        : <Visual id={game.icon} />}
                     </div>
 
                     <span className="text-xs text-[#182019] text-center leading-tight font-semibold px-0.5">
@@ -778,7 +779,7 @@ function PatientHome({ onNav }: { onNav: (s: Screen) => void }) {
 
           {completedCount === 4 && (
             <div className="ms-glass ms-glass--green mt-5 rounded-2xl p-4 text-center text-[#182019] border border-emerald-200">
-              <span className="text-2xl">🎉</span>
+              <span className="text-2xl"><Visual id="party" /></span>
               <p className="font-bold mt-1 text-[#2F7D32]">
                 Amazing work today!
               </p>
@@ -798,7 +799,7 @@ function PatientHome({ onNav }: { onNav: (s: Screen) => void }) {
           >
 
             <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center text-3xl shadow-sm flex-shrink-0 text-white">
-              💊
+              <Visual id="medicine" />
             </div>
 
             <div className="flex-1 min-w-0">
@@ -946,7 +947,7 @@ function PatientHome({ onNav }: { onNav: (s: Screen) => void }) {
                   <div className="flex items-start justify-between">
 
                     <div className="w-12 h-12 rounded-2xl bg-white flex items-center justify-center text-2xl shadow-sm border border-slate-100">
-                      {game.icon}
+                      <Visual id={game.icon} />
                     </div>
 
                     {game.isCompleted && (
@@ -1007,7 +1008,7 @@ function PatientHome({ onNav }: { onNav: (s: Screen) => void }) {
           <div className="flex items-center gap-4">
 
             <div className="w-14 h-14 rounded-2xl bg-emerald-100/90 border border-emerald-200/60 flex items-center justify-center text-3xl shadow-xs flex-shrink-0">
-              🌱
+              <Visual id="seedling" />
             </div>
 
             <div className="flex-1 min-w-0">
@@ -1042,7 +1043,7 @@ function PatientHome({ onNav }: { onNav: (s: Screen) => void }) {
           >
 
             <span className="text-3xl">
-              🤖
+              <Visual id="brain" />
             </span>
 
             <h3 className="font-extrabold text-[#182019] mt-3">
@@ -1063,7 +1064,7 @@ function PatientHome({ onNav }: { onNav: (s: Screen) => void }) {
           >
 
             <span className="text-3xl">
-              🆘
+              <Visual id="emergency" />
             </span>
 
             <h3 className="font-extrabold text-rose-700 mt-3">
@@ -1125,12 +1126,12 @@ function BrainQuest({ onBack }: { onBack: () => void }) {
   if (done) return (
     <div className="h-full flex flex-col bg-[#F8FAFB]">
       <div className="flex-1 flex flex-col items-center justify-center px-6 gap-6 animate-fade-in">
-        <div className="text-8xl animate-bounce-gentle">🏆</div>
+        <div className="text-8xl animate-bounce-gentle"><Visual id="trophy" /></div>
         <div className="text-center">
           <h2 className="text-3xl font-extrabold text-[#37474F]">Wonderful!</h2>
           <p className="text-[#78909C] text-lg mt-2">You completed today's Brain Quest!</p>
           <div className="flex justify-center gap-2 mt-4">
-            {[1,2,3].map(s => <span key={s} className="text-4xl animate-grow">⭐</span>)}
+            {[1,2,3].map(s => <span key={s} className="text-4xl animate-grow"><Visual id="star" /></span>)}
           </div>
           <div className="bg-[#E8F5E9] rounded-2xl px-6 py-3 mt-4">
             <p className="text-[#43A047] font-bold text-lg">+30 Stars Earned!</p>
@@ -1160,7 +1161,7 @@ function BrainQuest({ onBack }: { onBack: () => void }) {
       <div className="flex-1 px-5 pt-6 flex flex-col gap-5 animate-fade-in">
         {step === 1 && (
           <div className="w-28 h-28 rounded-3xl bg-[#D9F4F1] mx-auto flex items-center justify-center shadow-md">
-            <span className="text-7xl">👧</span>
+            <span className="text-7xl"><Visual id="child" /></span>
           </div>
         )}
         <div className="bg-white rounded-3xl p-6 shadow-sm border border-gray-100">
@@ -1177,7 +1178,7 @@ function BrainQuest({ onBack }: { onBack: () => void }) {
                 "bg-white border-gray-100 text-[#37474F] active:scale-95"
               }`}
             >
-              {showResult && opt === q.answer ? "✅ " : showResult && opt === selected ? "❌ " : ""}{opt}
+              {showResult && opt === q.answer ? <Visual id="check" /> : showResult && opt === selected ? <Visual id="close" /> : null}{opt}
             </button>
           ))}
         </div>
@@ -1188,15 +1189,15 @@ function BrainQuest({ onBack }: { onBack: () => void }) {
 
 // ─── Memory Match ─────────────────────────────────────────────────────────────
 
-const ALL_MATCH_EMOJIS = [
-  "🌸",
-  "🦋",
-  "🌈",
-  "🐶",
-  "🏡",
-  "☕",
-  "🎵",
-  "🌻",
+const MEMORY_PHOTOGRAPHS = [
+  "blossom",
+  "butterfly",
+  "rainbow",
+  "dog",
+  "house-exterior",
+  "cup",
+  "instruments",
+  "sunflower",
 ];
 
 function MemoryMatch({ onBack }: { onBack: () => void }) {
@@ -1209,14 +1210,14 @@ function MemoryMatch({ onBack }: { onBack: () => void }) {
   const generateCards = (lvl: MemoryMatchLevel) => {
     const pairsCount = PAIRS_PER_LEVEL[lvl];
 
-    const selectedEmojis = ALL_MATCH_EMOJIS.slice(
+    const selectedPhotos = MEMORY_PHOTOGRAPHS.slice(
       0,
       pairsCount
     );
 
     const pairs = [
-      ...selectedEmojis,
-      ...selectedEmojis,
+      ...selectedPhotos,
+      ...selectedPhotos,
     ];
 
     return pairs
@@ -1565,7 +1566,7 @@ function MemoryMatch({ onBack }: { onBack: () => void }) {
       {allMatched ? (
         <div className="flex-1 flex flex-col items-center justify-center px-6 gap-5 overflow-y-auto">
           <span className="text-7xl animate-bounce-gentle">
-            🎉
+            <Visual id="party" />
           </span>
 
           <h2 className="text-3xl font-extrabold text-[#37474F]">
@@ -1579,7 +1580,7 @@ function MemoryMatch({ onBack }: { onBack: () => void }) {
 
           <div className="bg-[#E8F5E9] rounded-2xl px-6 py-3">
             <p className="text-[#43A047] font-bold text-lg">
-              +20 Stars Earned! ⭐
+              +20 Stars Earned! <Visual id="star" />
             </p>
           </div>
 
@@ -1624,7 +1625,7 @@ function MemoryMatch({ onBack }: { onBack: () => void }) {
               onClick={() =>
                 flip(card.id)
               }
-              className={`aspect-square rounded-2xl flex items-center justify-center text-3xl font-bold transition-all duration-300 shadow-sm ${
+              className={`ms-memory-card aspect-square rounded-2xl flex items-center justify-center text-3xl font-bold transition-all duration-300 shadow-sm ${
                 card.flipped ||
                 card.matched
                   ? card.matched
@@ -1635,7 +1636,7 @@ function MemoryMatch({ onBack }: { onBack: () => void }) {
             >
               {card.flipped ||
               card.matched ? (
-                card.emoji
+                <Visual id={card.emoji} label={card.emoji.replaceAll("-", " ")} />
               ) : (
                 <span className="text-[#D9F4F1] text-2xl">
                   ?
@@ -1717,7 +1718,7 @@ function MemoryGarden({ onBack }: { onBack: () => void }) {
       setError("There is already a plant with this name.");
       return;
     }
-    save([...plants, { name, memory, emoji: "🌱", stage: 1 }]);
+    save([...plants, { name, memory, emoji: "seedling", stage: 1 }]);
     setAdding(false);
   }
 
@@ -1732,7 +1733,7 @@ function MemoryGarden({ onBack }: { onBack: () => void }) {
         {selected ? (
           <section className="ms-glass max-w-xl rounded-3xl p-5">
             <button type="button" onClick={() => setSelectedName("")} className="mb-4 underline">Back to Garden</button>
-            <h3 className="text-xl font-bold">{selected.emoji} {selected.name}</h3>
+            <h3 className="text-xl font-bold"><Visual id={gardenVisual(selected.emoji)} /> {selected.name}</h3>
             <p className="my-3 whitespace-pre-wrap break-words">{selected.memory}</p>
             <button type="button" className="ms-action" disabled={selected.stage >= 3} onClick={() => save(plants.map((plant) =>
               plant.name === selectedName ? { ...plant, stage: plant.stage + 1 } : plant
@@ -1753,7 +1754,7 @@ function MemoryGarden({ onBack }: { onBack: () => void }) {
           <div className="ms-games-grid">
             {plants.map((plant) => <button key={plant.name} type="button" onClick={() => setSelectedName(plant.name)}
               className="ms-glass ms-game-card rounded-2xl p-4 text-left">
-              <span className="text-2xl" aria-hidden="true">{plant.emoji}</span>
+              <span className="text-2xl" aria-hidden="true"><Visual id={gardenVisual(plant.emoji)} /></span>
               <span className="block break-words font-bold">{plant.name}</span>
               <span className="text-sm">Growth {plant.stage} of 3</span>
             </button>)}
@@ -1768,10 +1769,10 @@ function MemoryGarden({ onBack }: { onBack: () => void }) {
 
 // ─── Reminders ────────────────────────────────────────────────────────────────
 const REMINDERS = [
-  { time: "Morning", label: "Take a short walk", icon: "🚶", color: "#43A047" },
-  { time: "Midday", label: "Take a water break", icon: "💧", color: "#3179A8" },
-  { time: "Afternoon", label: "Call someone you know", icon: "📞", color: "#2E7D73" },
-  { time: "Evening", label: "Try a memory game", icon: "🧠", color: "#7E57C2" },
+  { time: "Morning", label: "Take a short walk", icon: "walking", color: "#43A047" },
+  { time: "Midday", label: "Take a water break", icon: "water-drop", color: "#3179A8" },
+  { time: "Afternoon", label: "Call someone you know", icon: "telephone", color: "#2E7D73" },
+  { time: "Evening", label: "Try a memory game", icon: "brain", color: "#7E57C2" },
 ];
 
 function Reminders({ onBack }: { onBack: () => void }) {
@@ -1828,7 +1829,7 @@ function Reminders({ onBack }: { onBack: () => void }) {
   const reminders = userId ? accountReminders.map((item) => ({
     label: item.title,
     time: item.time,
-    icon: item.category === "Medicine" ? "💊" : item.category === "Water" ? "💧" : "📅",
+    icon: item.category === "Medicine" ? "medicine" : item.category === "Water" ? "water-drop" : "calendar",
     color: "#3179A8",
     done: item.isCompleted,
   })) : REMINDERS.map((item, index) => ({ ...item, done: done[index] }));
@@ -1850,7 +1851,7 @@ function Reminders({ onBack }: { onBack: () => void }) {
         {reminders.map((r, i) => (
           <div key={i} className={`bg-white rounded-3xl px-5 py-4 shadow-sm border-2 flex items-center gap-4 transition-all ${r.done ? "opacity-60 border-gray-100" : "border-[#FEF3C7]"}`}>
             <div className="w-12 h-12 rounded-2xl flex items-center justify-center shadow-sm" style={{background: r.done ? "#F5F5F5" : r.color + "22"}}>
-              <span className="text-2xl">{r.icon}</span>
+              <span className="text-2xl"><Visual id={r.icon} /></span>
             </div>
             <div className="flex-1">
               <p className={`font-bold text-base ${r.done ? "line-through text-[#667066]" : "text-[#182019]"}`}>{r.label}</p>
@@ -1991,7 +1992,7 @@ const toggleListen = () => {
             onClick={toggleListen}
             className={`w-36 h-36 rounded-full flex items-center justify-center shadow-2xl transition-all z-10 ${listening ? "bg-[#E53935] scale-110" : "bg-[#2E7D73]"}`}
           >
-            <span className="text-6xl">{listening ? "🔴" : "🎤"}</span>
+            <span className="text-6xl"><Visual id={listening ? "red-circle" : "microphone"} /></span>
           </button>
         </div>
         <p className="text-[#37474F] text-xl font-bold text-center">
@@ -2009,7 +2010,7 @@ const toggleListen = () => {
     onClick={stopSpeaking}
     className="w-full rounded-2xl bg-[#E53935] px-5 py-3 text-white font-bold shadow-sm"
   >
-    🔇 Stop Speaking
+    <Visual id="muted" /> Stop Speaking
   </button>
 )}
         <div className="w-full">
@@ -2025,7 +2026,7 @@ const toggleListen = () => {
                 }}
                 className="bg-white rounded-2xl px-5 py-4 text-[#182019] font-semibold text-base text-left shadow-sm border border-gray-100 active:scale-95 transition-transform cursor-pointer"
               >
-                💬 {s}
+                <Visual id="brain" /> {s}
               </button>
             ))}
           </div>
@@ -2034,7 +2035,7 @@ const toggleListen = () => {
           type="button"
           className="w-full py-5 bg-[#E53935] text-white text-xl font-extrabold rounded-2xl shadow-lg flex items-center justify-center gap-3 cursor-pointer active:scale-95 transition-transform"
         >
-          <span className="text-2xl">🆘</span> Emergency SOS
+          <span className="text-2xl"><Visual id="emergency" /></span> Emergency SOS
         </button>
       </div>
     </div>
@@ -2091,7 +2092,7 @@ function PatientProfile({ onBack, onSignOut }: { onBack: () => void; onSignOut?:
 
         <div className="flex flex-col items-center mt-3">
           <div className="w-16 h-16 rounded-full bg-white/20 border border-white/35 flex items-center justify-center shadow-sm">
-            <span className="text-3xl">👴</span>
+            <span className="text-3xl"><Visual id="user" /></span>
           </div>
 
           <h3 className="text-white text-[26px] font-bold mt-2 tracking-tight leading-tight">
@@ -2109,7 +2110,7 @@ function PatientProfile({ onBack, onSignOut }: { onBack: () => void; onSignOut?:
         {/* Settings */}
         <div className="ms-glass rounded-2xl p-4 shadow-sm border border-slate-200/70">
           <h4 className="text-[#182019] text-[19px] font-semibold mb-1.5 flex items-center gap-2">
-            <span>⚙️</span>
+            <span><Visual id="settings" /></span>
             <span>Settings</span>
           </h4>
 
@@ -2142,7 +2143,7 @@ function PatientProfile({ onBack, onSignOut }: { onBack: () => void; onSignOut?:
           onClick={onSignOut}
           className="w-full min-h-[48px] py-3 bg-rose-50 border border-rose-200 text-rose-700 text-[15px] font-bold rounded-2xl hover:bg-rose-100 transition active:scale-95 cursor-pointer shadow-xs flex items-center justify-center gap-2"
         >
-          <span>🚪</span>
+          <span><Visual id="logout" /></span>
           <span>Logout</span>
         </button>
 
@@ -2164,77 +2165,8 @@ const PR_QUESTIONS = [
   { q: "Was there a flower?",                 type: "yesno" as const, answer: "YES" },
 ];
 
-function GardenIllustration() {
-  return (
-    <svg viewBox="0 0 320 240" className="w-full" aria-label="Garden scene with a tree, flower, bench, bird, watering can, and red ball">
-      {/* Sky */}
-      <rect width="320" height="240" rx="20" fill="#E8F5E9" />
-      {/* Sun */}
-      <circle cx="270" cy="40" r="22" fill="#FDD835" opacity="0.9" />
-      <circle cx="270" cy="40" r="16" fill="#FFEE58" />
-      {/* Ground */}
-      <ellipse cx="160" cy="220" rx="155" ry="28" fill="#A5D6A7" />
-      <rect x="5" y="208" width="310" height="32" rx="0" fill="#A5D6A7" />
-
-      {/* Tree trunk */}
-      <rect x="60" y="130" width="18" height="70" rx="6" fill="#8D6E63" />
-      {/* Tree canopy */}
-      <ellipse cx="69" cy="110" rx="38" ry="42" fill="#43A047" />
-      <ellipse cx="69" cy="100" rx="30" ry="34" fill="#66BB6A" />
-      <ellipse cx="55" cy="118" rx="22" ry="20" fill="#388E3C" />
-      <ellipse cx="83" cy="112" rx="20" ry="18" fill="#388E3C" />
-
-      {/* Bench */}
-      {/* legs */}
-      <rect x="168" y="178" width="8" height="30" rx="3" fill="#795548" />
-      <rect x="208" y="178" width="8" height="30" rx="3" fill="#795548" />
-      {/* seat */}
-      <rect x="160" y="170" width="64" height="12" rx="4" fill="#A1887F" />
-      {/* back slats */}
-      <rect x="162" y="148" width="60" height="8" rx="3" fill="#A1887F" />
-      <rect x="162" y="158" width="60" height="8" rx="3" fill="#A1887F" />
-      {/* back supports */}
-      <rect x="165" y="148" width="7" height="28" rx="3" fill="#795548" />
-      <rect x="211" y="148" width="7" height="28" rx="3" fill="#795548" />
-
-      {/* Flower — stem + leaves + bloom */}
-      <rect x="128" y="170" width="5" height="36" rx="2" fill="#388E3C" />
-      <ellipse cx="122" cy="182" rx="9" ry="5" fill="#66BB6A" transform="rotate(-30 122 182)" />
-      <ellipse cx="141" cy="178" rx="9" ry="5" fill="#66BB6A" transform="rotate(25 141 178)" />
-      {/* petals */}
-      {[0,45,90,135,180,225,270,315].map((deg, i) => (
-        <ellipse key={i}
-          cx={130 + 10 * Math.cos((deg * Math.PI) / 180)}
-          cy={162 + 10 * Math.sin((deg * Math.PI) / 180)}
-          rx="6" ry="4"
-          fill="#F06292"
-          transform={`rotate(${deg} ${130 + 10 * Math.cos((deg * Math.PI) / 180)} ${162 + 10 * Math.sin((deg * Math.PI) / 180)})`}
-        />
-      ))}
-      <circle cx="130" cy="162" r="7" fill="#FDD835" />
-
-      {/* Watering can */}
-      <rect x="248" y="178" width="36" height="26" rx="6" fill="#42A5F5" />
-      {/* spout */}
-      <rect x="282" y="183" width="22" height="5" rx="2" fill="#1E88E5" transform="rotate(-15 282 183)" />
-      <rect x="298" y="175" width="8" height="8" rx="2" fill="#1565C0" />
-      {/* handle */}
-      <path d="M248 185 Q238 175 248 168" stroke="#1565C0" strokeWidth="5" fill="none" strokeLinecap="round" />
-
-      {/* Red ball */}
-      <circle cx="240" cy="212" r="14" fill="#EF5350" />
-      <ellipse cx="237" cy="206" rx="5" ry="3" fill="#EF9A9A" opacity="0.7" />
-
-      {/* Bird */}
-      <ellipse cx="105" cy="82" rx="12" ry="8" fill="#FFA726" />
-      <ellipse cx="115" cy="80" rx="7" ry="5" fill="#FFB74D" />
-      <polygon points="122,80 128,78 122,82" fill="#FF7043" />
-      <circle cx="117" cy="78" r="1.8" fill="#37474F" />
-      {/* wings */}
-      <path d="M98 82 Q90 72 100 76" fill="#FB8C00" />
-      <path d="M112 82 Q118 70 108 78" fill="#FB8C00" />
-    </svg>
-  );
+function PictureRecallScene() {
+  return <img className="ms-recall-photo" src="/imagery/picture-recall.webp" alt="A garden with a pink flower, orange bird, bench, blue watering can, and red ball" />;
 }
 
 function PictureRecall({ onBack }: { onBack: () => void }) {
@@ -2326,7 +2258,7 @@ function PictureRecall({ onBack }: { onBack: () => void }) {
       </div>
       <div className="flex-1 flex flex-col items-center justify-center px-6 gap-7 animate-fade-in">
         <div className="w-full bg-white rounded-3xl p-5 shadow-sm border border-gray-100">
-          <GardenIllustration />
+          <PictureRecallScene />
         </div>
         <div className="text-center">
           <p className="text-[#37474F] text-xl font-bold leading-snug">Look carefully and</p>
@@ -2337,7 +2269,7 @@ function PictureRecall({ onBack }: { onBack: () => void }) {
           onClick={() => { setPhase("remember"); startTimer(); }}
           className="w-full py-5 bg-gradient-to-r from-[#F57C00] to-[#E65100] text-white text-xl font-extrabold rounded-2xl shadow-md active:scale-95 transition-transform"
         >
-          Start Game 🎯
+          Start Game <Visual id="target" />
         </button>
       </div>
     </div>
@@ -2364,7 +2296,7 @@ function PictureRecall({ onBack }: { onBack: () => void }) {
       </div>
       <div className="flex-1 flex flex-col px-5 pt-5 gap-5 animate-fade-in overflow-y-auto pb-6">
         <div className="bg-white rounded-3xl p-4 shadow-sm border border-gray-100">
-          <GardenIllustration />
+          <PictureRecallScene />
         </div>
         <div className="bg-[#FFF3E0] border border-[#F57C00]/20 rounded-3xl px-5 py-4 text-center">
           <p className="text-[#37474F] text-lg font-bold leading-snug">Look carefully and remember</p>
@@ -2374,7 +2306,7 @@ function PictureRecall({ onBack }: { onBack: () => void }) {
           onClick={handleReady}
           className="w-full py-5 bg-gradient-to-r from-[#F57C00] to-[#E65100] text-white text-xl font-extrabold rounded-2xl shadow-md active:scale-95 transition-transform"
         >
-          I'm Ready ✅
+          I'm Ready <Visual id="check" />
         </button>
       </div>
     </div>
@@ -2400,7 +2332,7 @@ function PictureRecall({ onBack }: { onBack: () => void }) {
       </div>
       <div className="flex-1 flex flex-col px-5 pt-6 gap-5 animate-fade-in">
         <div className="bg-white rounded-3xl p-6 shadow-sm border border-gray-100 flex-1 flex flex-col items-center justify-center gap-2">
-          <span className="text-5xl mb-1">🖼️</span>
+          <span className="text-5xl mb-1"><Visual id="picture-frame" /></span>
           <p className="text-[#37474F] text-2xl font-extrabold text-center leading-snug">{q.q}</p>
         </div>
         <div className={`flex ${q.type === "choice" ? "flex-col" : "flex-row"} gap-3 pb-6`}>
@@ -2420,8 +2352,8 @@ function PictureRecall({ onBack }: { onBack: () => void }) {
                       : "bg-[#FFEBEE] border-[#E53935]/30 text-[#E53935] active:scale-95"
                   }`}
                 >
-                  {showFeedback && opt === q.answer ? "✅ " : showFeedback && opt === selected ? "❌ " : ""}
-                  {opt === "YES" ? "👍 YES" : "👎 NO"}
+                  {showFeedback && opt === q.answer ? <Visual id="check" /> : showFeedback && opt === selected ? <Visual id="close" /> : null}
+                  {opt === "YES" ? "Yes" : "No"}
                 </button>
               ))}
             </>
@@ -2438,7 +2370,7 @@ function PictureRecall({ onBack }: { onBack: () => void }) {
                     : "bg-white border-gray-100 text-[#37474F] active:scale-95"
                 }`}
               >
-                {showFeedback && opt === q.answer ? "✅ " : showFeedback && opt === selected ? "❌ " : ""}{opt}
+                {showFeedback && opt === q.answer ? <Visual id="check" /> : showFeedback && opt === selected ? <Visual id="close" /> : null}{opt}
               </button>
             ))
           )}
@@ -2451,7 +2383,7 @@ function PictureRecall({ onBack }: { onBack: () => void }) {
   return (
     <div className="h-full flex flex-col bg-[#F8FAFB]">
       <div className="flex-1 flex flex-col items-center justify-center px-6 gap-6 animate-fade-in">
-        <div className="text-8xl animate-bounce-gentle">🌟</div>
+        <div className="text-8xl animate-bounce-gentle"><Visual id="star" /></div>
         <div className="text-center">
           <h2 className="text-3xl font-extrabold text-[#37474F]">Well Done!</h2>
           <div className="mt-4 bg-white rounded-3xl px-8 py-5 shadow-sm border border-gray-100 inline-block">
@@ -2459,7 +2391,7 @@ function PictureRecall({ onBack }: { onBack: () => void }) {
           </div>
           <div className="flex justify-center gap-2 mt-4">
             {PR_QUESTIONS.map((_, i) => (
-              <span key={i} className={`text-3xl ${i < score ? "text-[#F59E0B]" : "text-gray-200"}`}>⭐</span>
+              <span key={i} className={`text-3xl ${i < score ? "text-[#F59E0B]" : "text-gray-200"}`}><Visual id="star" /></span>
             ))}
           </div>
           <p className="text-[#78909C] text-lg mt-4 leading-snug">
@@ -2471,7 +2403,7 @@ function PictureRecall({ onBack }: { onBack: () => void }) {
             onClick={restart}
             className="w-full py-5 bg-gradient-to-r from-[#F57C00] to-[#E65100] text-white text-xl font-extrabold rounded-2xl shadow-md active:scale-95 transition-transform"
           >
-            🔄 Play Again
+            <Visual id="refresh" /> Play Again
           </button>
           <button
             onClick={onBack}
@@ -2494,288 +2426,12 @@ const FP_ROUNDS: Array<{ place: string; options: string[] }> = [
   { place: "Bathroom",    options: ["Kitchen","Bedroom","Bathroom","Living Room"] },
 ];
 
-function IllustrationLivingRoom() {
-  return (
-    <svg viewBox="0 0 320 210" className="w-full" aria-label="Living room">
-      <rect width="320" height="210" rx="16" fill="#FFF8F0" />
-      <rect x="0" y="0" width="320" height="136" fill="#FDEBD0" />
-      <rect x="0" y="134" width="320" height="76" fill="#F0D9B5" />
-      <rect x="0" y="133" width="320" height="3" fill="#D7B896" />
-      {/* Window */}
-      <rect x="14" y="18" width="68" height="80" rx="5" fill="#AED6F1" />
-      <rect x="14" y="18" width="68" height="80" rx="5" fill="none" stroke="#7FB3D3" strokeWidth="3.5" />
-      <rect x="47" y="18" width="3" height="80" fill="#7FB3D3" />
-      <rect x="14" y="57" width="68" height="3" fill="#7FB3D3" />
-      <path d="M10 14 Q20 54 14 98" stroke="#E8A87C" strokeWidth="9" fill="none" strokeLinecap="round" />
-      <path d="M86 14 Q76 54 82 98" stroke="#E8A87C" strokeWidth="9" fill="none" strokeLinecap="round" />
-      {/* Wall clock */}
-      <circle cx="164" cy="46" r="24" fill="white" stroke="#B0BEC5" strokeWidth="3" />
-      <circle cx="164" cy="46" r="20" fill="#FAFAFA" />
-      {[0,30,60,90,120,150,180,210,240,270,300,330].map((deg, i) => {
-        const r1 = i % 3 === 0 ? 14 : 17; const r2 = 18;
-        const rad = (deg - 90) * Math.PI / 180;
-        return <line key={i} x1={164+r1*Math.cos(rad)} y1={46+r1*Math.sin(rad)} x2={164+r2*Math.cos(rad)} y2={46+r2*Math.sin(rad)} stroke="#78909C" strokeWidth={i%3===0?2:1} />;
-      })}
-      <line x1="164" y1="46" x2="164" y2="32" stroke="#37474F" strokeWidth="2.5" strokeLinecap="round" />
-      <line x1="164" y1="46" x2="175" y2="48" stroke="#37474F" strokeWidth="2" strokeLinecap="round" />
-      <circle cx="164" cy="46" r="2.5" fill="#37474F" />
-      {/* TV */}
-      <rect x="214" y="18" width="90" height="58" rx="6" fill="#37474F" />
-      <rect x="218" y="22" width="82" height="46" rx="4" fill="#1565C0" />
-      <rect x="220" y="24" width="22" height="9" rx="3" fill="white" opacity="0.12" />
-      <rect x="250" y="76" width="22" height="5" rx="2" fill="#546E7A" />
-      <rect x="244" y="81" width="34" height="4" rx="2" fill="#455A64" />
-      {/* Floor lamp */}
-      <polygon points="288,32 302,32 296,62" fill="#F9E4B7" stroke="#D4A843" strokeWidth="1.5" />
-      <rect x="294" y="62" width="4" height="44" rx="2" fill="#A1887F" />
-      <ellipse cx="296" cy="108" rx="11" ry="4" fill="#8D6E63" />
-      {/* Blue sofa */}
-      <rect x="24" y="130" width="200" height="46" rx="13" fill="#5B7FBF" />
-      <rect x="28" y="154" width="192" height="28" rx="9" fill="#4A6FA5" />
-      <rect x="34" y="136" width="84" height="42" rx="9" fill="#6B91CC" />
-      <rect x="128" y="136" width="84" height="42" rx="9" fill="#6B91CC" />
-      <rect x="32" y="182" width="11" height="14" rx="3" fill="#37474F" />
-      <rect x="202" y="182" width="11" height="14" rx="3" fill="#37474F" />
-      <rect x="18" y="146" width="20" height="34" rx="7" fill="#5B7FBF" />
-      <rect x="206" y="146" width="20" height="34" rx="7" fill="#5B7FBF" />
-      {/* Side table + vase */}
-      <rect x="244" y="150" width="64" height="9" rx="4" fill="#A1887F" />
-      <rect x="250" y="159" width="7" height="28" rx="3" fill="#8D6E63" />
-      <rect x="293" y="159" width="7" height="28" rx="3" fill="#8D6E63" />
-      <rect x="264" y="126" width="14" height="26" rx="5" fill="#42A5F5" />
-      <ellipse cx="271" cy="126" rx="9" ry="3.5" fill="#1E88E5" />
-      <circle cx="266" cy="118" r="6" fill="#EF5350" /><circle cx="271" cy="114" r="6" fill="#FFA726" /><circle cx="276" cy="118" r="6" fill="#AB47BC" />
-      <circle cx="266" cy="118" r="3.5" fill="#FDD835" /><circle cx="271" cy="114" r="3.5" fill="#FDD835" /><circle cx="276" cy="118" r="3.5" fill="#FDD835" />
-      <line x1="266" y1="122" x2="268" y2="130" stroke="#388E3C" strokeWidth="2" />
-      <line x1="271" y1="119" x2="271" y2="130" stroke="#388E3C" strokeWidth="2" />
-      <line x1="276" y1="122" x2="274" y2="130" stroke="#388E3C" strokeWidth="2" />
-    </svg>
-  );
-}
-
-function IllustrationKitchen() {
-  return (
-    <svg viewBox="0 0 320 210" className="w-full" aria-label="Kitchen">
-      <rect width="320" height="210" rx="16" fill="#FFFDE7" />
-      {/* Wall */}
-      <rect x="0" y="0" width="320" height="130" fill="#FFF9C4" />
-      {/* Tile pattern on backsplash */}
-      {[0,1,2,3,4,5,6,7].map(c => [0,1,2,3].map(r => (
-        <rect key={`${c}-${r}`} x={c*40} y={r*26} width="38" height="24" rx="1" fill="none" stroke="#F9A825" strokeWidth="0.8" opacity="0.4" />
-      )))}
-      {/* Counter */}
-      <rect x="0" y="128" width="320" height="14" rx="0" fill="#8D6E63" />
-      <rect x="0" y="140" width="320" height="70" fill="#795548" />
-      {/* Cabinet doors below counter */}
-      <rect x="6" y="146" width="92" height="56" rx="5" fill="#8D6E63" /><rect x="10" y="150" width="84" height="48" rx="3" fill="#9E7B6A" />
-      <circle cx="52" cy="174" r="5" fill="#D7CCC8" />
-      <rect x="108" y="146" width="92" height="56" rx="5" fill="#8D6E63" /><rect x="112" y="150" width="84" height="48" rx="3" fill="#9E7B6A" />
-      <circle cx="154" cy="174" r="5" fill="#D7CCC8" />
-      <rect x="210" y="146" width="104" height="56" rx="5" fill="#8D6E63" /><rect x="214" y="150" width="96" height="48" rx="3" fill="#9E7B6A" />
-      <circle cx="262" cy="174" r="5" fill="#D7CCC8" />
-      {/* Upper cabinets */}
-      <rect x="0" y="8" width="80" height="64" rx="5" fill="#A1887F" />
-      <rect x="4" y="12" width="72" height="56" rx="3" fill="#BCAAA4" />
-      <circle cx="40" cy="40" r="4" fill="#D7CCC8" />
-      <rect x="90" y="8" width="80" height="64" rx="5" fill="#A1887F" />
-      <rect x="94" y="12" width="72" height="56" rx="3" fill="#BCAAA4" />
-      <circle cx="130" cy="40" r="4" fill="#D7CCC8" />
-      {/* Sink */}
-      <rect x="185" y="100" width="90" height="32" rx="6" fill="#90A4AE" />
-      <rect x="190" y="105" width="80" height="22" rx="4" fill="#78909C" />
-      {/* faucet */}
-      <rect x="226" y="82" width="6" height="22" rx="3" fill="#B0BEC5" />
-      <rect x="218" y="80" width="22" height="6" rx="3" fill="#B0BEC5" />
-      <circle cx="240" cy="83" r="4" fill="#90A4AE" />
-      {/* Stove / hob */}
-      <rect x="14" y="100" width="150" height="32" rx="6" fill="#546E7A" />
-      {/* burners */}
-      <circle cx="44" cy="116" r="12" fill="#37474F" /><circle cx="44" cy="116" r="8" fill="#455A64" /><circle cx="44" cy="116" r="4" fill="#546E7A" />
-      <circle cx="90" cy="116" r="12" fill="#37474F" /><circle cx="90" cy="116" r="8" fill="#455A64" /><circle cx="90" cy="116" r="4" fill="#546E7A" />
-      <circle cx="136" cy="116" r="10" fill="#37474F" /><circle cx="136" cy="116" r="6" fill="#455A64" /><circle cx="136" cy="116" r="3" fill="#546E7A" />
-      {/* Window above sink */}
-      <rect x="195" y="14" width="68" height="62" rx="5" fill="#AED6F1" />
-      <rect x="195" y="14" width="68" height="62" rx="5" fill="none" stroke="#7FB3D3" strokeWidth="3" />
-      <rect x="228" y="14" width="3" height="62" fill="#7FB3D3" />
-      <rect x="195" y="44" width="68" height="3" fill="#7FB3D3" />
-    </svg>
-  );
-}
-
-function IllustrationBedroom() {
-  return (
-    <svg viewBox="0 0 320 210" className="w-full" aria-label="Bedroom">
-      <rect width="320" height="210" rx="16" fill="#F3E5F5" />
-      {/* Wall */}
-      <rect x="0" y="0" width="320" height="130" fill="#EDE7F6" />
-      {/* Floor */}
-      <rect x="0" y="128" width="320" height="82" fill="#D7CCC8" />
-      <rect x="0" y="126" width="320" height="4" fill="#BCAAA4" />
-      {/* Window with curtains */}
-      <rect x="100" y="14" width="72" height="82" rx="5" fill="#B3E5FC" />
-      <rect x="100" y="14" width="72" height="82" rx="5" fill="none" stroke="#81D4FA" strokeWidth="3" />
-      <rect x="134" y="14" width="3" height="82" fill="#81D4FA" />
-      <rect x="100" y="54" width="72" height="3" fill="#81D4FA" />
-      <path d="M95 10 Q108 52 100 96" stroke="#CE93D8" strokeWidth="11" fill="none" strokeLinecap="round" />
-      <path d="M177 10 Q164 52 172 96" stroke="#CE93D8" strokeWidth="11" fill="none" strokeLinecap="round" />
-      {/* Wardrobe */}
-      <rect x="240" y="18" width="72" height="112" rx="6" fill="#A1887F" />
-      <rect x="244" y="22" width="30" height="104" rx="3" fill="#BCAAA4" />
-      <rect x="278" y="22" width="30" height="104" rx="3" fill="#BCAAA4" />
-      <circle cx="261" cy="74" r="4" fill="#8D6E63" />
-      <circle cx="295" cy="74" r="4" fill="#8D6E63" />
-      <rect x="241" y="64" width="74" height="2" fill="#8D6E63" opacity="0.5" />
-      {/* Bed frame */}
-      <rect x="8" y="124" width="220" height="82" rx="10" fill="#CE93D8" />
-      {/* Headboard */}
-      <rect x="8" y="108" width="220" height="30" rx="10" fill="#BA68C8" />
-      {/* Mattress */}
-      <rect x="16" y="130" width="204" height="70" rx="7" fill="#F8BBD0" />
-      {/* Blanket / duvet */}
-      <rect x="16" y="158" width="204" height="44" rx="7" fill="#CE93D8" />
-      {/* Blanket stripes */}
-      <rect x="16" y="168" width="204" height="6" rx="0" fill="#BA68C8" opacity="0.5" />
-      <rect x="16" y="182" width="204" height="6" rx="0" fill="#BA68C8" opacity="0.5" />
-      {/* Pillows */}
-      <rect x="24" y="130" width="80" height="34" rx="8" fill="white" />
-      <rect x="116" y="130" width="80" height="34" rx="8" fill="white" />
-      {/* Bedside table */}
-      <rect x="8" y="172" width="0" height="0" />
-      {/* Nightstand right of bed */}
-      <rect x="236" y="158" width="54" height="44" rx="6" fill="#8D6E63" />
-      <rect x="240" y="168" width="46" height="28" rx="4" fill="#A1887F" />
-      <circle cx="263" cy="182" r="3.5" fill="#D7CCC8" />
-      {/* Lamp on nightstand */}
-      <rect x="258" y="138" width="4" height="22" rx="2" fill="#A1887F" />
-      <ellipse cx="260" cy="136" rx="18" ry="10" fill="#FFF9C4" stroke="#F9A825" strokeWidth="1.5" />
-      <ellipse cx="260" cy="158" rx="10" ry="3" fill="#8D6E63" />
-    </svg>
-  );
-}
-
-function IllustrationGarden() {
-  return (
-    <svg viewBox="0 0 320 210" className="w-full" aria-label="Garden">
-      {/* Sky */}
-      <rect width="320" height="210" rx="16" fill="#E1F5FE" />
-      <rect x="0" y="0" width="320" height="130" fill="#B3E5FC" />
-      {/* Sun */}
-      <circle cx="268" cy="38" r="26" fill="#FDD835" opacity="0.9" />
-      <circle cx="268" cy="38" r="20" fill="#FFEE58" />
-      {/* Clouds */}
-      <ellipse cx="60" cy="28" rx="32" ry="16" fill="white" opacity="0.9" />
-      <ellipse cx="80" cy="24" rx="24" ry="14" fill="white" opacity="0.9" />
-      <ellipse cx="40" cy="30" rx="20" ry="12" fill="white" opacity="0.85" />
-      <ellipse cx="180" cy="42" rx="28" ry="14" fill="white" opacity="0.8" />
-      <ellipse cx="200" cy="38" rx="20" ry="12" fill="white" opacity="0.8" />
-      {/* Fence */}
-      {[0,1,2,3,4,5,6,7,8,9].map(i => (
-        <rect key={i} x={i*34+6} y={88} width="12" height="36" rx="2" fill="#BCAAA4" />
-      ))}
-      <rect x="4" y="96" width="314" height="6" rx="2" fill="#A1887F" />
-      <rect x="4" y="108" width="314" height="6" rx="2" fill="#A1887F" />
-      {/* Grass */}
-      <rect x="0" y="124" width="320" height="86" rx="0" fill="#66BB6A" />
-      <rect x="0" y="122" width="320" height="8" fill="#43A047" />
-      {/* Wavy grass top */}
-      <ellipse cx="40" cy="124" rx="40" ry="8" fill="#43A047" />
-      <ellipse cx="120" cy="122" rx="40" ry="7" fill="#388E3C" />
-      <ellipse cx="200" cy="124" rx="38" ry="8" fill="#43A047" />
-      <ellipse cx="280" cy="122" rx="40" ry="7" fill="#388E3C" />
-      {/* Path */}
-      <ellipse cx="160" cy="190" rx="30" ry="12" fill="#D7CCC8" />
-      {[0,1,2,3,4].map(i => (
-        <ellipse key={i} cx={160} cy={128+i*14} rx={16-i*1.5} ry={5} fill="#BCAAA4" opacity="0.7" />
-      ))}
-      {/* Left tree */}
-      <rect x="46" y="80" width="16" height="56" rx="5" fill="#6D4C41" />
-      <ellipse cx="54" cy="70" rx="34" ry="38" fill="#43A047" />
-      <ellipse cx="54" cy="58" rx="26" ry="30" fill="#66BB6A" />
-      <ellipse cx="40" cy="76" rx="20" ry="18" fill="#388E3C" />
-      <ellipse cx="68" cy="72" rx="18" ry="16" fill="#388E3C" />
-      {/* Right tree */}
-      <rect x="248" y="82" width="14" height="54" rx="5" fill="#6D4C41" />
-      <ellipse cx="255" cy="72" rx="30" ry="34" fill="#43A047" />
-      <ellipse cx="255" cy="62" rx="22" ry="26" fill="#66BB6A" />
-      {/* Flower bed */}
-      <rect x="100" y="128" width="120" height="18" rx="6" fill="#388E3C" />
-      {[["#EF5350",108],["#FFA726",122],["#EC407A",136],["#AB47BC",150],["#FDD835",164],["#42A5F5",178],["#EF5350",192]].map(([c,x], i) => (
-        <g key={i}>
-          <rect x={+x} y={116} width="4" height="14" rx="1" fill="#388E3C" />
-          <circle cx={+x+2} cy={112} r="8" fill={c as string} />
-          <circle cx={+x+2} cy={112} r="4" fill="#FDD835" />
-        </g>
-      ))}
-      {/* Bench */}
-      <rect x="190" y="148" width="80" height="10" rx="4" fill="#8D6E63" />
-      <rect x="190" y="136" width="80" height="8" rx="3" fill="#A1887F" />
-      <rect x="190" y="144" width="80" height="5" rx="2" fill="#A1887F" />
-      <rect x="196" y="158" width="8" height="18" rx="3" fill="#6D4C41" />
-      <rect x="258" y="158" width="8" height="18" rx="3" fill="#6D4C41" />
-      <rect x="192" y="136" width="6" height="20" rx="2" fill="#6D4C41" />
-      <rect x="260" y="136" width="6" height="20" rx="2" fill="#6D4C41" />
-    </svg>
-  );
-}
-
-function IllustrationBathroom() {
-  return (
-    <svg viewBox="0 0 320 210" className="w-full" aria-label="Bathroom">
-      <rect width="320" height="210" rx="16" fill="#E0F7FA" />
-      {/* Wall tiles */}
-      <rect x="0" y="0" width="320" height="140" fill="#E0F7FA" />
-      {[0,1,2,3,4,5,6,7].map(c => [0,1,2,3,4].map(r => (
-        <rect key={`${c}-${r}`} x={c*40} y={r*28} width="38" height="26" rx="1" fill="none" stroke="#80DEEA" strokeWidth="1" />
-      )))}
-      {/* Floor */}
-      <rect x="0" y="138" width="320" height="72" fill="#B2EBF2" />
-      <rect x="0" y="136" width="320" height="4" fill="#80DEEA" />
-      {[0,1,2,3,4,5,6,7].map(c => [0,1].map(r => (
-        <rect key={`${c}-${r}`} x={c*40} y={140+r*36} width="38" height="34" rx="1" fill="none" stroke="#80DEEA" strokeWidth="0.8" />
-      )))}
-      {/* Bathtub */}
-      <rect x="10" y="130" width="140" height="68" rx="10" fill="#B2EBF2" stroke="#80DEEA" strokeWidth="2" />
-      <rect x="18" y="138" width="124" height="52" rx="7" fill="#E0F7FA" />
-      {/* tub faucet */}
-      <rect x="66" y="122" width="8" height="18" rx="3" fill="#B0BEC5" />
-      <rect x="56" y="120" width="28" height="6" rx="3" fill="#B0BEC5" />
-      <circle cx="84" cy="123" r="4" fill="#90A4AE" />
-      <circle cx="56" cy="123" r="4" fill="#90A4AE" />
-      {/* tub drain */}
-      <circle cx="80" cy="178" r="6" fill="#80DEEA" />
-      <circle cx="80" cy="178" r="3" fill="#4DD0E1" />
-      {/* Towel rail + towel */}
-      <rect x="162" y="108" width="6" height="50" rx="3" fill="#B0BEC5" />
-      <rect x="158" y="104" width="14" height="5" rx="2" fill="#90A4AE" />
-      <rect x="158" y="156" width="14" height="5" rx="2" fill="#90A4AE" />
-      <rect x="166" y="112" width="20" height="40" rx="4" fill="#4FC3F7" />
-      {/* Toilet */}
-      <ellipse cx="248" cy="182" rx="42" ry="22" fill="#E0F7FA" stroke="#80DEEA" strokeWidth="2" />
-      <ellipse cx="248" cy="176" rx="36" ry="18" fill="#B2EBF2" />
-      <rect x="214" y="150" width="68" height="28" rx="7" fill="#E0F7FA" stroke="#80DEEA" strokeWidth="2" />
-      <rect x="218" y="138" width="60" height="16" rx="5" fill="#B2EBF2" stroke="#80DEEA" strokeWidth="1.5" />
-      <circle cx="248" cy="144" r="3" fill="#80DEEA" />
-      {/* Sink with mirror */}
-      <rect x="192" y="90" width="56" height="40" rx="6" fill="#E0F7FA" stroke="#80DEEA" strokeWidth="2" />
-      <ellipse cx="220" cy="106" rx="20" ry="14" fill="#B2EBF2" />
-      <rect x="214" y="80" width="12" height="14" rx="3" fill="#B0BEC5" />
-      <rect x="206" y="78" width="28" height="5" rx="2" fill="#B0BEC5" />
-      <rect x="214" y="128" width="12" height="16" rx="3" fill="#B0BEC5" />
-      <rect x="212" y="142" width="16" height="4" rx="2" fill="#90A4AE" />
-      {/* Mirror */}
-      <rect x="194" y="14" width="112" height="66" rx="7" fill="#E0F7FA" stroke="#80DEEA" strokeWidth="3" />
-      <rect x="198" y="18" width="104" height="58" rx="5" fill="#B2EBF2" opacity="0.7" />
-      <rect x="200" y="20" width="28" height="14" rx="4" fill="white" opacity="0.35" />
-    </svg>
-  );
-}
-
-const FP_ILLUSTRATIONS: Record<string, () => React.ReactElement> = {
-  "Living Room": IllustrationLivingRoom,
-  "Kitchen":     IllustrationKitchen,
-  "Bedroom":     IllustrationBedroom,
-  "Garden":      IllustrationGarden,
-  "Bathroom":    IllustrationBathroom,
+const placePhotos: Record<string, { id: string; label: string }> = {
+  "Living Room": { id: "living-room", label: "A sofa, television, and coffee table" },
+  Kitchen: { id: "kitchen", label: "A stove, cupboards, and a kitchen counter" },
+  Bedroom: { id: "bedroom", label: "A bed, a bedside lamp, and a window" },
+  Garden: { id: "garden", label: "Flowers, a path, and an outdoor bench" },
+  Bathroom: { id: "bathroom", label: "A bathtub, sink, and tiled walls" },
 };
 
 function FamiliarPlace({ onBack }: { onBack: () => void }) {
@@ -2838,7 +2494,7 @@ function FamiliarPlace({ onBack }: { onBack: () => void }) {
   };
 
   const round = FP_ROUNDS[roundIdx];
-  const Illustration = FP_ILLUSTRATIONS[round.place];
+  const photo = placePhotos[round.place];
 
   // ── Intro ──
   if (phase === "intro") return (
@@ -2854,7 +2510,7 @@ function FamiliarPlace({ onBack }: { onBack: () => void }) {
       </div>
       <div className="flex-1 flex flex-col items-center justify-center px-6 gap-7 animate-fade-in">
         <div className="w-full bg-white rounded-3xl p-5 shadow-sm border border-gray-100">
-          <IllustrationLivingRoom />
+          <Visual id="living-room" className="ms-room-photo" label={placePhotos["Living Room"].label} />
         </div>
         <div className="text-center">
           <p className="text-[#37474F] text-xl font-bold leading-snug">Look at each picture and</p>
@@ -2865,7 +2521,7 @@ function FamiliarPlace({ onBack }: { onBack: () => void }) {
           onClick={() => setPhase("play")}
           className={`w-full py-5 ${accentBg} text-white text-xl font-extrabold rounded-2xl shadow-md active:scale-95 transition-transform`}
         >
-          Start Game 🏡
+          Start Game <Visual id="living-room" />
         </button>
       </div>
     </div>
@@ -2893,7 +2549,7 @@ function FamiliarPlace({ onBack }: { onBack: () => void }) {
       <div className="flex-1 overflow-y-auto px-5 pt-4 pb-6 flex flex-col gap-4 animate-fade-in">
         {/* Picture — stays visible during answer selection */}
         <div className="bg-white rounded-3xl p-3 shadow-sm border border-gray-100">
-          <Illustration />
+          <Visual id={photo.id} label={photo.label} className="ms-room-photo" />
         </div>
 
         {/* Question */}
@@ -2917,7 +2573,7 @@ function FamiliarPlace({ onBack }: { onBack: () => void }) {
                 onClick={() => handleAnswer(opt)}
                 className={`py-5 rounded-2xl text-lg font-extrabold transition-all border-2 text-center leading-tight px-3 ${cls}`}
               >
-                {showFeedback && isCorrect ? "✅ " : showFeedback && isSelected ? "❌ " : ""}
+                {showFeedback && isCorrect ? <Visual id="check" /> : showFeedback && isSelected ? <Visual id="close" /> : null}
                 {opt}
               </button>
             );
@@ -2931,7 +2587,7 @@ function FamiliarPlace({ onBack }: { onBack: () => void }) {
   return (
     <div className="h-full flex flex-col bg-[#F8FAFB]">
       <div className="flex-1 flex flex-col items-center justify-center px-6 gap-6 animate-fade-in">
-        <div className="text-8xl animate-bounce-gentle">🌟</div>
+        <div className="text-8xl animate-bounce-gentle"><Visual id="star" /></div>
         <div className="text-center">
           <h2 className="text-3xl font-extrabold text-[#37474F]">Wonderful!</h2>
           <div className="mt-4 bg-white rounded-3xl px-8 py-5 shadow-sm border border-gray-100 inline-block">
@@ -2939,7 +2595,7 @@ function FamiliarPlace({ onBack }: { onBack: () => void }) {
           </div>
           <div className="flex justify-center gap-2 mt-4">
             {FP_ROUNDS.map((_, i) => (
-              <span key={i} className={`text-3xl ${i < score ? "text-[#F59E0B]" : "text-gray-200"}`}>⭐</span>
+              <span key={i} className={`text-3xl ${i < score ? "text-[#F59E0B]" : "text-gray-200"}`}><Visual id="star" /></span>
             ))}
           </div>
           <p className="text-[#78909C] text-lg mt-4 leading-snug">
@@ -2955,7 +2611,7 @@ function FamiliarPlace({ onBack }: { onBack: () => void }) {
             onClick={restart}
             className={`w-full py-5 ${accentBg} text-white text-xl font-extrabold rounded-2xl shadow-md active:scale-95 transition-transform`}
           >
-            🔄 Play Again
+            <Visual id="refresh" /> Play Again
           </button>
           <button
             onClick={onBack}

@@ -13,7 +13,7 @@ export const INITIAL_PATIENT: PatientProfile = {
   gender: 'Female',
   dementiaStage: 'Moderate Stage (Stage 4 / FAST 5)',
   status: 'Safe',
-  photoUrl: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=400&q=80',
+  photoUrl: '',
   bloodGroup: 'O+ Positive',
   allergies: ['Penicillin', 'Peanuts', 'Sulfa Drugs'],
   medicalHistory: [
@@ -247,7 +247,7 @@ export const INITIAL_COGNITIVE_PROGRESS: CognitiveProgress = {
 export const INITIAL_ALERTS: AlertItem[] = [
   {
     id: 'alt_1',
-    title: '🚨 Emergency SOS Triggered (Simulated)',
+    title: 'Emergency SOS Triggered (Simulated)',
     description: 'Caregiver triggered manual high-priority safety check for Margaret.',
     type: 'SOS',
     severity: 'critical',
@@ -257,7 +257,7 @@ export const INITIAL_ALERTS: AlertItem[] = [
   },
   {
     id: 'alt_2',
-    title: '⚠️ Missed Medication Reminder Notice',
+    title: 'Missed Medication Reminder Notice',
     description: 'Donepezil 5mg was logged 25 minutes past regular morning schedule.',
     type: 'MissedMedicine',
     severity: 'warning',
@@ -267,7 +267,7 @@ export const INITIAL_ALERTS: AlertItem[] = [
   },
   {
     id: 'alt_3',
-    title: '🛡️ Safe Zone Boundary Verification',
+    title: 'Safe Zone Boundary Verification',
     description: 'Patient approached outer perimeter gate (320m from base). Returned safely.',
     type: 'SafeZoneBreach',
     severity: 'warning',
@@ -277,7 +277,7 @@ export const INITIAL_ALERTS: AlertItem[] = [
   },
   {
     id: 'alt_4',
-    title: '💧 Hydration Milestone Reached',
+    title: 'Hydration Milestone Reached',
     description: 'Patient reached 80% of daily hydration requirement (1,650ml logged).',
     type: 'info',
     severity: 'info',

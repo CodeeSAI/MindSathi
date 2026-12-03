@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import { Visual } from "../components/Visual";
 import { useOnline } from "../useOnline";
 import { collection, doc, getDoc, getDocs, onSnapshot } from "firebase/firestore";
 import { auth, db } from "../firebase";
@@ -60,7 +61,6 @@ const LANGUAGE_CONFIG: Record<
   {
     label: string;
     nativeLabel: string;
-    flag: string;
     placeholder: string;
     listening: string;
     processing: string;
@@ -75,7 +75,6 @@ const LANGUAGE_CONFIG: Record<
   "en-IN": {
     label: "English",
     nativeLabel: "English",
-    flag: "🇬🇧",
     placeholder: "Type a message or tap mic to speak...",
     listening: "Listening... speak now",
     processing: "Processing your voice...",
@@ -84,10 +83,10 @@ const LANGUAGE_CONFIG: Record<
     speakBtn: "Read aloud",
     stopBtn: "Stop speaking",
     suggestions: [
-      { label: "🎮 What game to play?", prompt: "What memory game should I play today?" },
-      { label: "⏰ My reminders", prompt: "What are my reminders and medicines today?" },
-      { label: "🌸 Memory Garden", prompt: "Tell me about my Memory Garden" },
-      { label: "💛 How are you?", prompt: "How are you doing today?" },
+      { label: "What game to play?", prompt: "What memory game should I play today?" },
+      { label: "My reminders", prompt: "What are my reminders and medicines today?" },
+      { label: "Memory Garden", prompt: "Tell me about my Memory Garden" },
+      { label: "How are you?", prompt: "How are you doing today?" },
     ],
     welcome: (name: string) =>
       `Hello ${name || "there"}! I am Sahara, your AI companion. I'm right here to assist you, remind you of your activities, or just share a friendly chat. You can speak to me or type anytime!`,
@@ -95,7 +94,6 @@ const LANGUAGE_CONFIG: Record<
   "hi-IN": {
     label: "Hindi",
     nativeLabel: "हिंदी",
-    flag: "🇮🇳",
     placeholder: "संदेश लिखें या बोलने के लिए माइक दबाएं...",
     listening: "सुन रही हूँ... अब बोलिए",
     processing: "आपकी आवाज़ समझी जा रही है...",
@@ -104,10 +102,10 @@ const LANGUAGE_CONFIG: Record<
     speakBtn: "सुनें",
     stopBtn: "रोकें",
     suggestions: [
-      { label: "🎮 आज कौन सा खेल खेलूँ?", prompt: "आज मुझे कौन सा मेमोरी गेम खेलना चाहिए?" },
-      { label: "⏰ मेरी दवाइयाँ कब हैं?", prompt: "आज की मेरी दवाइयाँ और काम क्या हैं?" },
-      { label: "🌸 मेमोरी गार्डन", prompt: "मुझे मेमोरी गार्डन के बारे में बताएं" },
-      { label: "💛 आप कैसी हैं?", prompt: "नमस्ते सहारा, आज आप कैसी हैं?" },
+      { label: "आज कौन सा खेल खेलूँ?", prompt: "आज मुझे कौन सा मेमोरी गेम खेलना चाहिए?" },
+      { label: "मेरी दवाइयाँ कब हैं?", prompt: "आज की मेरी दवाइयाँ और काम क्या हैं?" },
+      { label: "मेमोरी गार्डन", prompt: "मुझे मेमोरी गार्डन के बारे में बताएं" },
+      { label: "आप कैसी हैं?", prompt: "नमस्ते सहारा, आज आप कैसी हैं?" },
     ],
     welcome: (name: string) =>
       `नमस्ते ${name ? name + " जी" : "जी"}! मैं सहारा हूँ, आपकी अपनी AI साथी। आज मैं आपकी क्या मदद कर सकती हूँ? आप मुझसे बोलकर या लिखकर बात कर सकते हैं!`,
@@ -115,7 +113,6 @@ const LANGUAGE_CONFIG: Record<
   "as-IN": {
     label: "Assamese",
     nativeLabel: "অসমীয়া",
-    flag: "🇮🇳",
     placeholder: "বাৰ্তা লিখক বা ক'বলৈ মাইক্ৰ'ফোন টিপক...",
     listening: "শুনি আছোঁ... এতিয়া কওক",
     processing: "আপোনাৰ কথা বুজিবলৈ চেষ্টা কৰি আছোঁ...",
@@ -124,10 +121,10 @@ const LANGUAGE_CONFIG: Record<
     speakBtn: "শুনক",
     stopBtn: "বন্ধ কৰক",
     suggestions: [
-      { label: "🎮 আজি কি খেলিম?", prompt: "আজি মই কি স্মৃতি খেল খেলিম?" },
-      { label: "⏰ মোৰ ঔষধৰ সময় কি?", prompt: "আজি মোৰ কি কি কাম আৰু ঔষধ আছে?" },
-      { label: "🌸 স্মৃতি বাগিচা", prompt: "স্মৃতি বাগিচাৰ বিষয়ে কওক" },
-      { label: "💛 আপোনাৰ কেনে লাগিছে?", prompt: "নমস্কাৰ চাহাৰা, আপোনাৰ কেনে লাগিছে?" },
+      { label: "আজি কি খেলিম?", prompt: "আজি মই কি স্মৃতি খেল খেলিম?" },
+      { label: "মোৰ ঔষধৰ সময় কি?", prompt: "আজি মোৰ কি কি কাম আৰু ঔষধ আছে?" },
+      { label: "স্মৃতি বাগিচা", prompt: "স্মৃতি বাগিচাৰ বিষয়ে কওক" },
+      { label: "আপোনাৰ কেনে লাগিছে?", prompt: "নমস্কাৰ চাহাৰা, আপোনাৰ কেনে লাগিছে?" },
     ],
     welcome: (name: string) =>
       `নমস্কাৰ ${name ? name + " ডাঙৰীয়া" : ""}! মই চাহাৰা, আপোনাৰ AI সংগী। আজি আপোনাৰ সহায়ৰ বাবে মই সাজু আছোঁ। আপুনি মোৰ সৈতে কথা পাতিব পাৰে বা লিখিব পাৰে!`,
@@ -347,19 +344,19 @@ export function SaharaAiAssistant({ onNav, onBack, offlineOnly = false }: Sahara
   const detectNavigationAction = (text: string) => {
     const lower = text.toLowerCase();
     if (lower.includes("memory match")) {
-      return { targetScreen: "memory-match", actionLabel: "Play Memory Match 🎮" };
+      return { targetScreen: "memory-match", actionLabel: "Play Memory Match" };
     }
     if (lower.includes("picture recall")) {
-      return { targetScreen: "picture-recall", actionLabel: "Play Picture Recall 🖼️" };
+      return { targetScreen: "picture-recall", actionLabel: "Play Picture Recall" };
     }
     if (lower.includes("familiar place")) {
-      return { targetScreen: "familiar-place", actionLabel: "Play Familiar Place 🏡" };
+      return { targetScreen: "familiar-place", actionLabel: "Play Familiar Place" };
     }
     if (lower.includes("memory garden") || lower.includes("garden") || lower.includes("স্মৃতি বাগিচা") || lower.includes("मेमोरी गार्डन")) {
-      return { targetScreen: "memory-garden", actionLabel: "Open Memory Garden 🌸" };
+      return { targetScreen: "memory-garden", actionLabel: "Open Memory Garden" };
     }
     if (lower.includes("reminder") || lower.includes("medicine") || lower.includes("दवाइयाँ") || lower.includes("ঔষধ")) {
-      return { targetScreen: "reminders", actionLabel: "View Today's Reminders ⏰" };
+      return { targetScreen: "reminders", actionLabel: "View Today's Reminders" };
     }
     return undefined;
   };
@@ -715,7 +712,7 @@ Help with the supplied reminders, cognitive games, daily routines, and Memory Ga
 
             <div className="flex items-center gap-2.5">
               <div className="ms-sahara-orb ms-glass ms-glass--purple w-10 h-10 rounded-2xl border flex items-center justify-center text-violet-700">
-                <Brain className="w-6 h-6 text-violet-700" />
+                <Visual id="care-companion" className="ms-sahara-portrait" />
               </div>
               <div>
                 <div className="flex items-center gap-1.5">
@@ -740,7 +737,6 @@ Help with the supplied reminders, cognitive games, daily routines, and Memory Ga
                 className="flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-white/15 hover:bg-white/25 border border-white/20 text-white text-xs font-bold transition-all active:scale-95 cursor-pointer"
                 title="Change Language"
               >
-                <span>{currentLangConfig.flag}</span>
                 <span className="max-w-[50px] truncate">{currentLangConfig.nativeLabel}</span>
               </button>
 
@@ -766,7 +762,6 @@ Help with the supplied reminders, cognitive games, daily routines, and Memory Ga
                         }`}
                       >
                         <span className="flex items-center gap-2">
-                          <span className="text-sm">{cfg.flag}</span>
                           <span>{cfg.nativeLabel}</span>
                           <span className="text-[10px] text-slate-400">({cfg.label})</span>
                         </span>
@@ -817,7 +812,7 @@ Help with the supplied reminders, cognitive games, daily routines, and Memory Ga
                 {/* Avatar */}
                 {!isUser && (
                   <div className="w-8 h-8 rounded-full bg-gradient-to-br from-[#2E7D73] to-[#1A5C54] flex-shrink-0 flex items-center justify-center text-white shadow-sm mt-0.5">
-                    <Brain className="w-4 h-4 text-[#D9F4F1]" />
+                    <Visual id="care-companion" className="ms-sahara-portrait" />
                   </div>
                 )}
 
@@ -830,7 +825,9 @@ Help with the supplied reminders, cognitive games, daily routines, and Memory Ga
                   }`}
                 >
                   <p className="text-[15px] leading-relaxed font-normal whitespace-pre-wrap select-text">
-                    {msg.text}
+                    {msg.sender === "sahara"
+                      ? msg.text.replace(/[\p{Extended_Pictographic}\p{Regional_Indicator}]\uFE0F?(?:\u200D[\p{Extended_Pictographic}]\uFE0F?)*/gu, "").trim()
+                      : msg.text}
                   </p>
 
                   {/* Target Screen Action Button (e.g. Play Memory Match, View Reminders) */}

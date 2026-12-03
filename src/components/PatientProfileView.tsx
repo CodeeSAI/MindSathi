@@ -1,3 +1,4 @@
+import { Visual } from "./Visual";
 import React from "react";
 import { PatientProfile, CognitiveProgress } from "../types";
 import { Brain, ShieldCheck, Clock } from "lucide-react";
@@ -167,7 +168,7 @@ export const PatientProfileView: React.FC<PatientProfileViewProps> = ({
         onClick={onSignOut}
         className="w-full min-h-12 flex items-center justify-center gap-2 border border-red-200 bg-red-50 hover:bg-red-100 text-red-600 text-sm font-bold rounded-2xl transition-colors"
       >
-        <span>🚪</span>
+        <span><Visual id="logout" /></span>
         <span>Logout</span>
       </button>
 

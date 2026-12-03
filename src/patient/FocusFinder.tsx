@@ -1,3 +1,4 @@
+import { Visual } from "../components/Visual";
 import React, { useState, useEffect, useRef } from "react";
 import { auth } from "../firebase";
 import {
@@ -11,7 +12,7 @@ import {
 
 interface TargetDefinition {
   name: string;
-  emoji: string;
+  visual: string;
   distractors: string[];
   theme: string;
 }
@@ -19,38 +20,38 @@ interface TargetDefinition {
 const TARGET_POOL: TargetDefinition[] = [
   {
     name: "Red Apple",
-    emoji: "🍎",
-    distractors: ["🍐", "🍊", "🍋", "🍌", "🍉", "🍇", "🫐", "🍒", "🍓", "🥝"],
+    visual: "apple",
+    distractors: ["pear", "orange", "lemon", "banana", "watermelon", "grapes", "blueberries", "cherries", "strawberry", "kiwi"],
     theme: "Fresh Fruits",
   },
   {
     name: "Golden Sunflower",
-    emoji: "🌻",
-    distractors: ["🌹", "🌷", "🌺", "🌸", "🌼", "🌿", "🍀", "🍃", "🪴", "🌾"],
+    visual: "sunflower",
+    distractors: ["rose", "tulip", "hibiscus", "blossom", "daisy", "sprig", "clover", "tea-leaves", "potted-plant", "wheat"],
     theme: "Sunny Garden",
   },
   {
     name: "Warm Teacup",
-    emoji: "☕",
-    distractors: ["🫖", "🥛", "🧃", "🥣", "🍶", "🫗", "🍯", "🥤", "🧂", "🥢"],
+    visual: "cup",
+    distractors: ["teapot", "milk", "juice", "bowl", "jug", "poured-water", "honey", "straw-cup", "salt", "chopsticks"],
     theme: "Morning Kitchen",
   },
   {
     name: "Brass Key",
-    emoji: "🔑",
-    distractors: ["🔒", "🔓", "🚪", "🛎️", "🔔", "⏰", "🪙", "🏷️", "🧷", "📎"],
+    visual: "key",
+    distractors: ["closed-lock", "open-lock", "door", "service-bell", "bell", "alarm-clock", "coin", "tag", "safety-pin", "paperclip"],
     theme: "Cozy Home",
   },
   {
     name: "Blue Butterfly",
-    emoji: "🦋",
-    distractors: ["🐝", "🐞", "🐛", "🦗", "🕊️", "🌸", "🌿", "🍃", "🌻", "🌼"],
+    visual: "butterfly",
+    distractors: ["bee", "ladybug", "caterpillar", "grasshopper", "dove", "blossom", "sprig", "tea-leaves", "sunflower", "daisy"],
     theme: "Nature Park",
   },
   {
     name: "Grandfather Clock",
-    emoji: "🕰️",
-    distractors: ["⏰", "⏱️", "⌛", "⏳", "🕯️", "📻", "📺", "🖼️", "🏺", "🛋️"],
+    visual: "mantel-clock",
+    distractors: ["alarm-clock", "stopwatch", "upright-hourglass", "hourglass", "candle", "radio", "television", "picture-frame", "vase", "sofa"],
     theme: "Living Room",
   },
 ];
@@ -81,7 +82,7 @@ export function FocusFinder({ onBack }: { onBack: () => void }) {
 
   // Round specific items
   const [currentTarget, setCurrentTarget] = useState<TargetDefinition>(TARGET_POOL[0]);
-  const [gridItems, setGridItems] = useState<{ id: number; emoji: string; isTarget: boolean }[]>([]);
+  const [gridItems, setGridItems] = useState<{ id: number; visual: string; isTarget: boolean }[]>([]);
   const [eliminatedIds, setEliminatedIds] = useState<number[]>([]);
   const [highlightTarget, setHighlightTarget] = useState(false);
 
@@ -120,8 +121,8 @@ export function FocusFinder({ onBack }: { onBack: () => void }) {
 
     // Insert target at random slot
     const all = [
-      { id: 0, emoji: target.emoji, isTarget: true },
-      ...chosenDistractors.map((d, i) => ({ id: i + 1, emoji: d, isTarget: false })),
+      { id: 0, visual: target.visual, isTarget: true },
+      ...chosenDistractors.map((d, i) => ({ id: i + 1, visual: d, isTarget: false })),
     ].sort(() => Math.random() - 0.5);
 
     setGridItems(all);
@@ -147,7 +148,7 @@ export function FocusFinder({ onBack }: { onBack: () => void }) {
     return () => clearInterval(interval);
   }, [isGameOver]);
 
-  const handleSelectObject = (item: { id: number; emoji: string; isTarget: boolean }) => {
+  const handleSelectObject = (item: { id: number; visual: string; isTarget: boolean }) => {
     if (isGameOver || eliminatedIds.includes(item.id)) return;
 
     const now = Date.now();
@@ -323,9 +324,9 @@ export function FocusFinder({ onBack }: { onBack: () => void }) {
               <span className="text-[11px] font-extrabold uppercase tracking-wider text-teal-800 bg-teal-50 px-2.5 py-0.5 rounded-md">
                 Round {currentRound + 1} of {TOTAL_ROUNDS}
               </span>
-              <p className="text-sm text-slate-500 font-semibold mt-1">Tap the target symbol:</p>
+              <p className="text-sm text-slate-500 font-semibold mt-1">Tap the matching picture.</p>
               <div className="flex items-center justify-center gap-3 mt-2">
-                <span className="text-4xl animate-bounce-gentle">{currentTarget.emoji}</span>
+                <span className="text-4xl animate-bounce-gentle"><Visual id={currentTarget.visual} /></span>
                 <span className="text-xl font-extrabold text-slate-800">
                   {currentTarget.name}
                 </span>
@@ -353,7 +354,7 @@ export function FocusFinder({ onBack }: { onBack: () => void }) {
                         : "bg-white border-2 border-slate-200/80 shadow-sm hover:border-teal-500 hover:shadow"
                     }`}
                   >
-                    <span className="text-3xl select-none">{item.emoji}</span>
+                    <span className="text-3xl select-none"><Visual id={item.visual} label={item.visual.replaceAll("-", " ")} /></span>
                   </button>
                 );
               })}
@@ -365,7 +366,7 @@ export function FocusFinder({ onBack }: { onBack: () => void }) {
                 onClick={handleUseHint}
                 className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-extrabold active:scale-95 transition-transform"
               >
-                <span>💡</span>
+                <span><Visual id="lamp" /></span>
                 <span>Gentle Hint {hintsUsed > 0 ? `(${hintsUsed})` : ""}</span>
               </button>
 
@@ -378,7 +379,7 @@ export function FocusFinder({ onBack }: { onBack: () => void }) {
           /* Completion / Adaptive Feedback View */
           <div className="w-full max-w-sm bg-white border border-slate-200 rounded-3xl p-6 shadow-md text-center my-auto space-y-4">
             <div className="w-16 h-16 rounded-full bg-teal-50 border-2 border-teal-500 flex items-center justify-center mx-auto text-3xl shadow-sm">
-              🎯
+              <Visual id="focus" />
             </div>
 
             <div>
