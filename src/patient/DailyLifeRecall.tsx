@@ -1,3 +1,4 @@
+import { Visual } from "../components/Visual";
 import React, { useState, useEffect, useRef } from "react";
 import { auth } from "../firebase";
 import {
@@ -11,7 +12,7 @@ import {
 
 interface RoutineStep {
   stepNumber: number;
-  emoji: string;
+  visual: string;
   title: string;
   description: string;
 }
@@ -32,9 +33,9 @@ const ROUTINE_DATABASE: RoutineDefinition[] = [
     category: "Morning Routine",
     minLevel: 1,
     steps: [
-      { stepNumber: 1, emoji: "☀️", title: "Wake Up", description: "Open curtains to morning sun" },
-      { stepNumber: 2, emoji: "🪥", title: "Brush Teeth", description: "Freshen up for the day" },
-      { stepNumber: 3, emoji: "🥞", title: "Eat Breakfast", description: "Enjoy a warm morning meal" },
+      { stepNumber: 1, visual: "sun", title: "Wake Up", description: "Open curtains to morning sun" },
+      { stepNumber: 2, visual: "toothbrush", title: "Brush Teeth", description: "Freshen up for the day" },
+      { stepNumber: 3, visual: "pancakes", title: "Eat Breakfast", description: "Enjoy a warm morning meal" },
     ],
   },
   // Level 2: 4-step routines
@@ -44,10 +45,10 @@ const ROUTINE_DATABASE: RoutineDefinition[] = [
     category: "Kitchen & Refreshment",
     minLevel: 2,
     steps: [
-      { stepNumber: 1, emoji: "🫖", title: "Boil Water", description: "Heat fresh kettle water" },
-      { stepNumber: 2, emoji: "🍃", title: "Add Tea Leaves", description: "Steep the fragrant leaves" },
-      { stepNumber: 3, emoji: "🥛", title: "Pour Warm Milk", description: "Add a splash of fresh milk" },
-      { stepNumber: 4, emoji: "☕", title: "Sip Hot Tea", description: "Relax and enjoy your cup" },
+      { stepNumber: 1, visual: "teapot", title: "Boil Water", description: "Heat fresh kettle water" },
+      { stepNumber: 2, visual: "tea-leaves", title: "Add Tea Leaves", description: "Steep the fragrant leaves" },
+      { stepNumber: 3, visual: "milk", title: "Pour Warm Milk", description: "Add a splash of fresh milk" },
+      { stepNumber: 4, visual: "cup", title: "Sip Hot Tea", description: "Relax and enjoy your cup" },
     ],
   },
   // Level 3: 5-step routines
@@ -57,11 +58,11 @@ const ROUTINE_DATABASE: RoutineDefinition[] = [
     category: "Healthy Movement",
     minLevel: 3,
     steps: [
-      { stepNumber: 1, emoji: "👟", title: "Put On Walking Shoes", description: "Lace comfortable footwear" },
-      { stepNumber: 2, emoji: "🚪", title: "Step Outside Door", description: "Breathe the fresh morning air" },
-      { stepNumber: 3, emoji: "🌳", title: "Stroll Down Tree Path", description: "Walk gently along the park" },
-      { stepNumber: 4, emoji: "👋", title: "Greet a Friendly Neighbor", description: "Share a warm hello" },
-      { stepNumber: 5, emoji: "🏡", title: "Return Home Safely", description: "Sit back and rest your feet" },
+      { stepNumber: 1, visual: "shoes", title: "Put On Walking Shoes", description: "Lace comfortable footwear" },
+      { stepNumber: 2, visual: "door", title: "Step Outside Door", description: "Breathe the fresh morning air" },
+      { stepNumber: 3, visual: "tree", title: "Stroll Down Tree Path", description: "Walk gently along the park" },
+      { stepNumber: 4, visual: "neighbor", title: "Greet a Friendly Neighbor", description: "Share a warm hello" },
+      { stepNumber: 5, visual: "house-exterior", title: "Return Home Safely", description: "Sit back and rest your feet" },
     ],
   },
   // Level 4: 6-step routines
@@ -71,12 +72,12 @@ const ROUTINE_DATABASE: RoutineDefinition[] = [
     category: "Gardening Care",
     minLevel: 4,
     steps: [
-      { stepNumber: 1, emoji: "👒", title: "Wear Sun Hat", description: "Protect yourself from bright sun" },
-      { stepNumber: 2, emoji: "🚿", title: "Fill Watering Can", description: "Get cool fresh water" },
-      { stepNumber: 3, emoji: "🪴", title: "Water Potted Plants", description: "Give thirsty roots a drink" },
-      { stepNumber: 4, emoji: "🌸", title: "Snip Fresh Blossoms", description: "Collect pleasant blooms" },
-      { stepNumber: 5, emoji: "🌱", title: "Clear Dry Leaves", description: "Tidy up the flowerbed" },
-      { stepNumber: 6, emoji: "🧼", title: "Wash Hands Clean", description: "Rinse with warm soap and water" },
+      { stepNumber: 1, visual: "sunhat", title: "Wear Sun Hat", description: "Protect yourself from bright sun" },
+      { stepNumber: 2, visual: "watering-can", title: "Fill Watering Can", description: "Get cool fresh water" },
+      { stepNumber: 3, visual: "potted-plant", title: "Water Potted Plants", description: "Give thirsty roots a drink" },
+      { stepNumber: 4, visual: "blossom", title: "Snip Fresh Blossoms", description: "Collect pleasant blooms" },
+      { stepNumber: 5, visual: "seedling", title: "Clear Dry Leaves", description: "Tidy up the flowerbed" },
+      { stepNumber: 6, visual: "soap", title: "Wash Hands Clean", description: "Rinse with warm soap and water" },
     ],
   },
   // Level 5: 6-step detailed routine
@@ -86,12 +87,12 @@ const ROUTINE_DATABASE: RoutineDefinition[] = [
     category: "Evening Rest",
     minLevel: 5,
     steps: [
-      { stepNumber: 1, emoji: "🍲", title: "Enjoy Evening Soup", description: "Eat a light nutritious supper" },
-      { stepNumber: 2, emoji: "🍽️", title: "Clear Dining Table", description: "Put plates neatly in the sink" },
-      { stepNumber: 3, emoji: "💊", title: "Take Evening Medicine", description: "Drink with a glass of water" },
-      { stepNumber: 4, emoji: "📞", title: "Call a Family Member", description: "Chat and share daily smiles" },
-      { stepNumber: 5, emoji: "📖", title: "Read a Relaxing Book", description: "Wind down quietly in chair" },
-      { stepNumber: 6, emoji: "🛏️", title: "Rest in Warm Bed", description: "Turn off lamp for peaceful sleep" },
+      { stepNumber: 1, visual: "soup", title: "Enjoy Evening Soup", description: "Eat a light nutritious supper" },
+      { stepNumber: 2, visual: "dinnerware", title: "Clear Dining Table", description: "Put plates neatly in the sink" },
+      { stepNumber: 3, visual: "medicine", title: "Take Evening Medicine", description: "Drink with a glass of water" },
+      { stepNumber: 4, visual: "telephone", title: "Call a Family Member", description: "Chat and share daily smiles" },
+      { stepNumber: 5, visual: "book", title: "Read a Relaxing Book", description: "Wind down quietly in chair" },
+      { stepNumber: 6, visual: "bed", title: "Rest in Warm Bed", description: "Turn off lamp for peaceful sleep" },
     ],
   },
 ];
@@ -317,7 +318,7 @@ export function DailyLifeRecall({ onBack }: { onBack: () => void }) {
                   <div className="w-10 h-10 rounded-xl bg-teal-50 border border-teal-200 flex items-center justify-center text-teal-900 font-black text-sm shrink-0">
                     {step.stepNumber}
                   </div>
-                  <span className="text-3xl shrink-0">{step.emoji}</span>
+                  <span className="text-3xl shrink-0"><Visual id={step.visual} /></span>
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-black text-slate-800">{step.title}</p>
                     <p className="text-xs text-slate-500 font-medium">{step.description}</p>
@@ -382,7 +383,7 @@ export function DailyLifeRecall({ onBack }: { onBack: () => void }) {
 
                       {placed ? (
                         <div className="flex items-center gap-2 flex-1">
-                          <span className="text-xl">{placed.emoji}</span>
+                          <span className="text-xl"><Visual id={placed.visual} /></span>
                           <span className="text-xs font-bold text-emerald-950">
                             {placed.title}
                           </span>
@@ -420,7 +421,7 @@ export function DailyLifeRecall({ onBack }: { onBack: () => void }) {
                           : "border-slate-200/80 hover:border-teal-500"
                       }`}
                     >
-                      <span className="text-2xl">{step.emoji}</span>
+                      <span className="text-2xl"><Visual id={step.visual} /></span>
                       <div className="flex-1 min-w-0">
                         <p className="text-sm font-extrabold text-slate-800">{step.title}</p>
                         <p className="text-xs text-slate-500 font-medium truncate">
@@ -440,7 +441,7 @@ export function DailyLifeRecall({ onBack }: { onBack: () => void }) {
                 onClick={handleUseHint}
                 className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-extrabold active:scale-95 transition-transform"
               >
-                <span>💡</span>
+                <span><Visual id="lamp" /></span>
                 <span>Reveal Next Step {hintsUsed > 0 ? `(${hintsUsed})` : ""}</span>
               </button>
 
@@ -454,7 +455,7 @@ export function DailyLifeRecall({ onBack }: { onBack: () => void }) {
         {phase === "completed" && (
           <div className="w-full max-w-sm bg-white border border-slate-200 rounded-3xl p-6 shadow-md text-center my-auto mx-auto space-y-4">
             <div className="w-16 h-16 rounded-full bg-teal-50 border-2 border-teal-500 flex items-center justify-center mx-auto text-3xl shadow-sm">
-              🗓️
+              <Visual id="calendar" />
             </div>
 
             <div>

@@ -118,7 +118,7 @@ export const GAME_METADATA: Record<
   "memory-match": {
     name: "Memory Match",
     domain: "Memory",
-    icon: "🃏",
+    icon: "cards",
     shortDesc: "Pair friendly cards to exercise visual working memory.",
     colorBg: "bg-[#EDE7F6]",
     badgeText: "Working Memory",
@@ -126,7 +126,7 @@ export const GAME_METADATA: Record<
   "focus-finder": {
     name: "Focus Finder",
     domain: "Attention",
-    icon: "🎯",
+    icon: "focus",
     shortDesc: "Spot target symbols and tune out gentle visual distractions.",
     colorBg: "bg-[#FFF3E0]",
     badgeText: "Attention & Focus",
@@ -134,7 +134,7 @@ export const GAME_METADATA: Record<
   "daily-life-recall": {
     name: "Daily Life Recall",
     domain: "Routine Recall",
-    icon: "🗓️",
+    icon: "calendar",
     shortDesc: "Reconstruct familiar morning and evening daily routines.",
     colorBg: "bg-[#E3F2FD]",
     badgeText: "Routine Recall",
@@ -142,7 +142,7 @@ export const GAME_METADATA: Record<
   "pattern-path": {
     name: "Pattern Path",
     domain: "Pattern Recognition",
-    icon: "🧩",
+    icon: "puzzle",
     shortDesc: "Complete colorful visual sequences and shape patterns.",
     colorBg: "bg-[#F3E5F5]",
     badgeText: "Pattern & Logic",

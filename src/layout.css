@@ -55,7 +55,7 @@
 }
 
 .ms-hero h1, .ms-details-heading h2, .ms-login h1 {
-  font-family: Georgia, "Times New Roman", serif;
+  font-family: "Instrument Serif", Georgia, "Times New Roman", serif;
   font-weight: 400;
   letter-spacing: -.055em;
   line-height: 1.04;
@@ -101,12 +101,21 @@
   display: flex;
   gap: 1rem 2rem;
   justify-content: space-between;
-  align-items: end;
+  align-items: center;
   flex-wrap: wrap;
   margin-bottom: 1.7rem;
 }
 
 .ms-details-heading h2 { max-width: 26rem; font-size: clamp(2.3rem, 5vw, 3.55rem); }
+.ms-details-heading > div p { margin-top: .6rem; }
+.ms-care-photo {
+  display: block;
+  width: min(100%, 28rem);
+  aspect-ratio: 2 / 1;
+  object-fit: cover;
+  object-position: center 45%;
+  border-radius: 1rem;
+}
 .ms-details-heading p, .ms-feature-grid p, .ms-offline-note { color: #d3e5dc; }
 .ms-feature-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .85rem; }
 .ms-feature-grid article { padding: 1.2rem; border-radius: 1rem; border: 1px solid #ffffff30; background: #ffffff0a; }
@@ -208,3 +217,55 @@
   .ms-landing .ms-action { transition: none; }
   .ms-sahara-orb::after { animation: none; }
 }
+@font-face {
+  font-family: "Atkinson Hyperlegible Next";
+  src: url("/fonts/atkinson-next.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Instrument Serif";
+  src: url("/fonts/instrument-serif.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+
+body {
+  font-family: "Atkinson Hyperlegible Next", system-ui, "Nirmala UI", sans-serif;
+}
+
+.ms-visual {
+  display: inline-grid;
+  place-items: center;
+  inline-size: var(--ms-visual-size, 1em);
+  block-size: var(--ms-visual-size, 1em);
+  flex: none;
+  vertical-align: -.14em;
+}
+.ms-visual svg { width: 100%; height: 100%; }
+.ms-visual-photo { border-radius: .19em; background-repeat: no-repeat; background-color: #e7e2d9; }
+.ms-room-photo {
+  display: block;
+  inline-size: min(100%, 25rem);
+  block-size: auto;
+  aspect-ratio: 1;
+  margin-inline: auto;
+  border-radius: 1rem;
+}
+.ms-recall-photo { display: block; width: min(100%, 38rem); height: auto; margin-inline: auto; border-radius: 1rem; }
+.ms-sahara-portrait { --ms-visual-size: 100%; border-radius: inherit; }
+.ms-memory-card .ms-visual-photo { --ms-visual-size: 72%; border-radius: .45rem; }
+.ms-visual-shape::before {
+  width: 76%;
+  aspect-ratio: 1;
+  content: "";
+  background: var(--ms-shape-color);
+}
+.ms-visual-shape:is([data-shape="circle"], [data-shape="moon"])::before { border-radius: 50%; }
+.ms-visual-shape[data-shape="diamond"]::before { width: 60%; transform: rotate(45deg); }
+.ms-visual-shape[data-shape="triangle"]::before { clip-path: polygon(50% 0, 100% 95%, 0 95%); }
+.ms-visual-shape[data-symbol="half-moon"]::before { background: linear-gradient(90deg, #253149 50%, #f1d795 50%); }
+.ms-visual-number { font-weight: 800; line-height: 1; }
