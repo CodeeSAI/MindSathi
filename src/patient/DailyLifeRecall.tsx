@@ -240,7 +240,7 @@ export function DailyLifeRecall({ onBack }: { onBack: () => void }) {
     saveDailyGameDifficulty("daily-life-recall", evalResult.nextDifficulty);
 
     // Save with offline sync queue
-    const user = auth.currentUser;
+    const user = auth?.currentUser;
     const patientId = user ? user.uid : "demo_patient_ravi";
 
     saveGameTelemetryWithSync({

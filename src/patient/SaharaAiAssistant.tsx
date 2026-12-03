@@ -178,7 +178,7 @@ export function SaharaAiAssistant({ onNav, onBack, offlineOnly = false }: Sahara
 
   // Load patient context with in-memory caching to minimize Firestore reads
   useEffect(() => {
-    const user = auth.currentUser;
+    const user = auth?.currentUser;
     if (!user) return;
 
     let isMounted = true;
@@ -387,15 +387,14 @@ export function SaharaAiAssistant({ onNav, onBack, offlineOnly = false }: Sahara
 
     if (offline) {
       const action = detectNavigationAction(trimmed);
-      const availableAction = offlineOnly && action?.targetScreen === "memory-garden" ? undefined : action;
       const reply: ChatMessage = {
         id: `guide-${Date.now()}`,
         sender: "sahara",
-        text: availableAction
+        text: action
           ? "You can open that activity while you’re offline."
           : "I can help you get around in offline mode. Try asking for Memory Match, Picture Recall, or your reminders. AI chat is available online.",
         timestamp: userMessage.timestamp,
-        ...availableAction,
+        ...action,
       };
       setMessages((previous) => [...previous, reply]);
       return;
@@ -584,6 +583,10 @@ Help with the supplied reminders, cognitive games, daily routines, and Memory Ga
   };
   // Start speech recognition
   const startListening = () => {
+    if (offline) {
+      setSpeechStatusMessage("Voice input needs a connection. You can type below.");
+      return;
+    }
     stopSpeaking();
     setSpeechStatusMessage(null);
 
@@ -995,7 +998,8 @@ Help with the supplied reminders, cognitive games, daily routines, and Memory Ga
               type="text"
               value={inputValue}
               onChange={(e) => setInputValue(e.target.value)}
-              placeholder={currentLangConfig.placeholder}
+              aria-label="Message Sahara"
+              placeholder={offline ? "Ask for a game or your reminders…" : currentLangConfig.placeholder}
               disabled={isListening || isProcessing}
               className="w-full bg-[#F8FAFB] border border-slate-300 focus:border-[#2E7D73] focus:bg-white rounded-full pl-4 pr-11 py-3 text-sm text-[#2C3E50] placeholder-slate-400 focus:outline-hidden transition-all disabled:opacity-60"
             />

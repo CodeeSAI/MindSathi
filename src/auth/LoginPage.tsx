@@ -17,7 +17,7 @@ export default function LoginPage({ onLogin, onBack }: LoginPageProps) {
 
   async function handleLogin(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (loading || !online) return;
+    if (loading || !online || !auth) return;
     const fields = new FormData(event.currentTarget);
     const email = String(fields.get("email") ?? "").trim();
     const password = String(fields.get("password") ?? "");
@@ -71,8 +71,9 @@ export default function LoginPage({ onLogin, onBack }: LoginPageProps) {
           <label htmlFor="ms-login-password">Password</label>
           <input id="ms-login-password" name="password" type="password" autoComplete="current-password" required />
           {!online && <p role="status">Connect to the internet to sign in.</p>}
+          {online && !auth && <p role="status">Account sign-in is unavailable. You can still use offline practice from Home.</p>}
           {error && <p className="ms-login-error" role="alert">{error}</p>}
-          <button className="ms-action" type="submit" disabled={loading || !online}>
+          <button className="ms-action" type="submit" disabled={loading || !online || !auth}>
             {loading ? "Signing in…" : "Sign in"}
           </button>
         </form>

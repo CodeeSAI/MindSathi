@@ -48,7 +48,7 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
             ) : (
               <CheckCircle2 className="w-3.5 h-3.5" />
             )}
-            <span>Patient: {patientStatus.toUpperCase()}</span>
+            <span>{patientStatus === "Emergency" ? "SOS active" : "Linked patient"}</span>
           </div>
 
           {/* Quick SOS button */}

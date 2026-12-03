@@ -1,10 +1,9 @@
 import React from 'react';
-import { AlertItem, EmergencyContact, PatientProfile } from '../types';
+import { AlertItem, PatientProfile } from '../types';
 import {
   AlertTriangle,
   Shield,
   Phone,
-  Share2,
   MapPin,
   CheckCircle2,
   UserCheck,
@@ -28,20 +27,8 @@ export const AlertsSafetyView: React.FC<AlertsSafetyViewProps> = ({
   onResolveAlert,
   onNavigateToLocation,
 }) => {
-  const [toastMessage, setToastMessage] = React.useState<string | null>(null);
-
-  const showToast = (msg: string) => {
-    setToastMessage(msg);
-    setTimeout(() => setToastMessage(null), 3000);
-  };
-
   return (
     <div className="space-y-4 pb-20 relative">
-      {toastMessage && (
-        <div className="fixed top-16 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white text-xs font-bold px-4 py-2 rounded-xl shadow-xl animate-in fade-in">
-          {toastMessage}
-        </div>
-      )}
 
       {/* Header */}
       <div className="flex items-center justify-between pt-1">
@@ -50,7 +37,7 @@ export const AlertsSafetyView: React.FC<AlertsSafetyViewProps> = ({
             Emergency & Safety Hub
           </h2>
           <p className="text-xs text-slate-500 font-medium">
-            High-priority safety protocol & emergency dispatch
+            SOS alerts and emergency contacts
           </p>
         </div>
         <button
@@ -58,7 +45,7 @@ export const AlertsSafetyView: React.FC<AlertsSafetyViewProps> = ({
           className="p-2 rounded-xl bg-sky-50 border border-sky-200 text-sky-700 hover:bg-sky-100 flex items-center gap-1 text-xs font-bold"
         >
           <Navigation className="w-4 h-4" />
-          <span>Map</span>
+          <span>Location</span>
         </button>
       </div>
 
@@ -71,14 +58,10 @@ export const AlertsSafetyView: React.FC<AlertsSafetyViewProps> = ({
               Emergency Safety Trigger
             </span>
           </div>
-          <span className="px-2 py-0.5 rounded-full bg-white/20 text-[10px] font-black uppercase">
-            24/7 Monitored
-          </span>
         </div>
 
         <p className="text-xs text-rose-100/90 leading-relaxed mb-4">
-          Tap below to dispatch instant high-priority emergency notifications to all registered
-          caregivers, sounding alert alarms and transmitting Margaret's live GPS coordinates.
+          Send an SOS alert for the linked caregiver to review in MindSathi.
         </p>
 
         <button
@@ -88,27 +71,6 @@ export const AlertsSafetyView: React.FC<AlertsSafetyViewProps> = ({
         >
           <AlertTriangle className="w-5 h-5 text-rose-600" />
           <span>TRIGGER EMERGENCY SOS</span>
-        </button>
-      </div>
-
-      {/* 2. Action Buttons (Call Caregiver & Share Location) */}
-      <div className="grid grid-cols-2 gap-2.5">
-        <button
-          onClick={() => showToast('📞 Calling Sarah Jenkins (+91 98111 22334)...')}
-          id="dummy-call-caregiver-btn"
-          className="py-3 px-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs flex items-center justify-center gap-2 transition-colors"
-        >
-          <Phone className="w-4 h-4" />
-          <span>Call Caregiver</span>
-        </button>
-
-        <button
-          onClick={() => showToast(`📍 Location Shared: ${patient.lastKnownLocation}`)}
-          id="dummy-share-location-btn"
-          className="py-3 px-3 rounded-2xl bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 text-xs font-bold flex items-center justify-center gap-2 transition-colors"
-        >
-          <Share2 className="w-4 h-4" />
-          <span>Share Location</span>
         </button>
       </div>
 
@@ -186,6 +148,7 @@ export const AlertsSafetyView: React.FC<AlertsSafetyViewProps> = ({
         </h3>
 
         <div className="space-y-2.5">
+          {patient.emergencyContacts.length === 0 && <p className="text-sm text-slate-600">No emergency contacts are configured.</p>}
           {patient.emergencyContacts.map((contact, i) => (
             <div
               key={i}
@@ -205,12 +168,11 @@ export const AlertsSafetyView: React.FC<AlertsSafetyViewProps> = ({
                 <p className="text-xs text-slate-500 mt-0.5">{contact.relationship}</p>
                 <p className="text-xs font-semibold text-slate-700 mt-0.5">{contact.phone}</p>
               </div>
-              <button
-                onClick={() => showToast(`📞 Calling ${contact.name} (${contact.phone})...`)}
+              <a href={`tel:${contact.phone.replace(/[^+\d]/g, "")}`} aria-label={`Call ${contact.name}`}
                 className="w-8 h-8 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white flex items-center justify-center shrink-0 shadow-xs"
               >
                 <Phone className="w-3.5 h-3.5" />
-              </button>
+              </a>
             </div>
           ))}
         </div>

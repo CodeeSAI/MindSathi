@@ -236,7 +236,7 @@ export function FocusFinder({ onBack }: { onBack: () => void }) {
     saveDailyGameDifficulty("focus-finder", evalResult.nextDifficulty);
 
     // Save with offline sync queue
-    const user = auth.currentUser;
+    const user = auth?.currentUser;
     const patientId = user ? user.uid : "demo_patient_ravi";
 
     saveGameTelemetryWithSync({

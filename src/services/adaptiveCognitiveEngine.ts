@@ -639,7 +639,7 @@ export type GameTelemetryInput = Omit<GameTelemetryRecord, "patientId" | "timest
 export async function saveGameTelemetryWithSync(input: GameTelemetryInput): Promise<boolean> {
   saveDailyGameDifficulty(input.gameId, input.nextDifficultyLevel);
 
-  const patientId = auth.currentUser?.uid;
+  const patientId = auth?.currentUser?.uid;
   if (!patientId || (input.patientId && input.patientId !== patientId)) return false;
 
   const record: GameTelemetryRecord = {
@@ -704,7 +704,7 @@ async function syncPatientGameQueue(patientId: string): Promise<number> {
   const attempted = new Set<string>();
 
   try {
-    while (navigator.onLine && auth.currentUser?.uid === patientId) {
+    while (navigator.onLine && auth?.currentUser?.uid === patientId) {
       const result = readGameQueue().find((record) =>
         record?.patientId === patientId && typeof record.clientSubmissionId === "string" &&
         !attempted.has(record.clientSubmissionId)

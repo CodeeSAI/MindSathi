@@ -22,17 +22,13 @@ import { readReminderSchedule, reminderScheduleData } from "./services/reminderS
 import {
   ActiveTab,
   PatientProfile,
-  HealthMetrics,
   ReminderItem,
   AlertItem,
   CognitiveProgress,
-  MoodType,
 } from "./types";
 
 import {
   INITIAL_PATIENT,
-  INITIAL_HEALTH_METRICS,
-  INITIAL_COGNITIVE_PROGRESS,
 } from "./data/dementiaData";
 
 import { HeaderBar } from "./components/HeaderBar";
@@ -74,9 +70,6 @@ export function App({ onSignOut }: { onSignOut: () => void }) {
   const [patient, setPatient] =
     useState<PatientProfile>(INITIAL_PATIENT);
 
-  const [metrics] =
-    useState<HealthMetrics>(INITIAL_HEALTH_METRICS);
-
  const [reminders, setReminders] = useState<ReminderItem[]>([]);
 
   const [alerts, setAlerts] =
@@ -86,7 +79,7 @@ export function App({ onSignOut }: { onSignOut: () => void }) {
   const [actionError, setActionError] = useState("");
 
   const [cognitiveProgress, setCognitiveProgress] =
-    useState<CognitiveProgress>(INITIAL_COGNITIVE_PROGRESS);
+    useState<CognitiveProgress>({ overallScore: 0, improvementPercentage: 0, statusDescription: "No activity recorded yet", weeklyTrend: [], gameHistory: [] });
     const [aiReport, setAiReport] =
   useState<CognitiveAIReport | null>(null);
 
@@ -110,7 +103,7 @@ export function App({ onSignOut }: { onSignOut: () => void }) {
   let unsubscribeSafetyAlert: (() => void) | undefined;
 
   const loadAssignedPatient = async () => {
-    const caretaker = auth.currentUser;
+    const caretaker = auth?.currentUser;
 
     if (!caretaker) {
       console.error("No authenticated caretaker found.");
@@ -143,6 +136,15 @@ export function App({ onSignOut }: { onSignOut: () => void }) {
         ...INITIAL_PATIENT,
         fullName: patientData.name || "Linked patient",
         id: patientId,
+        emergencyContacts: Array.isArray(patientData.emergencyContacts)
+          ? patientData.emergencyContacts.filter((contact) =>
+              contact && typeof contact.name === "string" && typeof contact.phone === "string" &&
+              /^\+?[\d\s()-]+$/.test(contact.phone))
+          : [],
+        currentLatitude: typeof patientData.currentLatitude === "number" ? patientData.currentLatitude : NaN,
+        currentLongitude: typeof patientData.currentLongitude === "number" ? patientData.currentLongitude : NaN,
+        lastKnownLocation: typeof patientData.lastKnownLocation === "string" ? patientData.lastKnownLocation : "",
+        lastLocationUpdate: typeof patientData.lastLocationUpdate === "string" ? patientData.lastLocationUpdate : "",
       });
 
       unsubscribePatientReport = onSnapshot(
@@ -330,10 +332,6 @@ export function App({ onSignOut }: { onSignOut: () => void }) {
      HANDLERS
      ========================================================= */
 
-  const handleUpdateMood = (mood: MoodType) => {
-    console.log("Mood:", mood);
-  };
-
   const updateReminders = async (change: (items: ReminderItem[]) => ReminderItem[]) => {
     if (!assignedPatientId) throw new Error("No linked patient is available.");
     setActionError("");
@@ -378,9 +376,14 @@ export function App({ onSignOut }: { onSignOut: () => void }) {
 
   const handleResolveAlert = async (id: string) => {
     if (id === ACTIVE_SOS_ALERT_ID) {
-      const caregiver = auth.currentUser;
+      const caregiver = auth?.currentUser;
       if (!assignedPatientId || !caregiver) return;
-      await resolveSosAlert(assignedPatientId, caregiver.uid);
+      try {
+        setActionError("");
+        await resolveSosAlert(assignedPatientId, caregiver.uid);
+      } catch {
+        setActionError("Could not resolve the SOS alert. Check your connection and try again.");
+      }
       return;
     }
 
@@ -410,13 +413,6 @@ export function App({ onSignOut }: { onSignOut: () => void }) {
 
       return updated;
     });
-  };
-
-  const handleUpdateNotes = (notes: string) => {
-    setPatient((previous) => ({
-      ...previous,
-      caregiverNotes: notes,
-    }));
   };
 
   const unresolvedAlertsCount =
@@ -464,7 +460,7 @@ export function App({ onSignOut }: { onSignOut: () => void }) {
                   : "bg-emerald-100 text-emerald-700"
               }`}
             >
-              {patient.status}
+              {patient.status === "Emergency" ? "SOS active" : "Linked"}
             </span>
 
           </div>
@@ -482,8 +478,8 @@ export function App({ onSignOut }: { onSignOut: () => void }) {
 
             <p className="text-sm font-black text-emerald-800">
               {patient.status === "Emergency"
-                ? "Emergency"
-                : "Patient Safe"}
+                ? "SOS active"
+                : "No active SOS shown"}
             </p>
           </div>
 
@@ -872,8 +868,6 @@ export function App({ onSignOut }: { onSignOut: () => void }) {
           {activeTab === "monitoring" && (
             <MonitoringView
               patient={patient}
-              metrics={metrics}
-              onUpdateMood={handleUpdateMood}
             />
           )}
 
@@ -912,7 +906,7 @@ export function App({ onSignOut }: { onSignOut: () => void }) {
 <PatientProfileView
   patient={patient}
   progress={cognitiveProgress}
-  onUpdateNotes={handleUpdateNotes}
+  onSignOut={onSignOut}
 />
 )}
 
