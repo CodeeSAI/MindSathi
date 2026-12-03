@@ -2,6 +2,8 @@ import React, { useEffect, useRef, useState } from "react";
 import { addDoc, collection, doc, getDoc, onSnapshot, serverTimestamp, setDoc } from "firebase/firestore";
 import { auth, db } from "../firebase";
 import { useOnline } from "../useOnline";
+import { readReminderSchedule, reminderScheduleData } from "../services/reminderSchedule";
+import type { ReminderItem } from "../types";
 import { SosModal } from "../components/SosModal";
 import {
   normalizeCognitiveGameResult,
@@ -81,7 +83,7 @@ function BottomNav({ active, onNav }: { active: string; onNav: (s: Screen) => vo
     </div>
   );
 }
-function GamesLibrary({ onNav }: { onNav: (s: Screen) => void }) {
+function GamesLibrary({ onNav, practice }: { onNav: (s: Screen) => void; practice: boolean }) {
   const games = [
     {
       id: "memory-match" as Screen,
@@ -133,12 +135,13 @@ function GamesLibrary({ onNav }: { onNav: (s: Screen) => void }) {
       {/* Header */}
       <div className="ms-patient-header px-5 pt-4 pb-6 rounded-b-[32px] shadow-md">
         <div className="flex items-center gap-3">
-          <button
+          {!practice && <button
+            aria-label="Back to home"
             onClick={() => onNav("patient-home")}
             className="w-10 h-10 rounded-full bg-white/20 hover:bg-white/30 text-white flex items-center justify-center text-xl transition active:scale-95 cursor-pointer"
           >
             ←
-          </button>
+          </button>}
 
           <div>
             <p className="text-[#EAF5E8] text-sm font-medium">
@@ -157,7 +160,7 @@ function GamesLibrary({ onNav }: { onNav: (s: Screen) => void }) {
       </div>
 
       {/* Games */}
-      <div className="p-5 space-y-3 pb-8">
+      <div className="ms-games-grid p-5 pb-8">
         {games.map((game) => (
           <button
             key={game.id}
@@ -573,7 +576,7 @@ function PatientHome({ onNav }: { onNav: (s: Screen) => void }) {
             </p>
 
             <h1 className="text-3xl font-extrabold text-white leading-tight">
-              Ravi! 👋
+              {auth.currentUser?.displayName || "Welcome back"} 👋
             </h1>
 
             <p className="text-[#EAF5E8]/90 text-sm mt-0.5">
@@ -917,7 +920,7 @@ function PatientHome({ onNav }: { onNav: (s: Screen) => void }) {
               </h2>
 
               <p className="text-sm text-[#4F5A50]">
-                AI-personalized for Ravi
+                Personalized activity suggestions
               </p>
             </div>
 
@@ -1857,14 +1860,13 @@ function Reminders({ onBack }: { onBack: () => void }) {
     }
     return blank();
   });
+  const [accountReminders, setAccountReminders] = useState<ReminderItem[]>([]);
   const [ready, setReady] = useState(!userId);
 
   useEffect(() => {
     if (!userId) return;
     return onSnapshot(doc(db, "patients", userId, "reminders", "today"), (snapshot) => {
-      const data = snapshot.data();
-      const values = data?.dateKey === today && Array.isArray(data.done) ? data.done : [];
-      setDone(REMINDERS.map((_, index) => values[index] === true));
+      setAccountReminders(readReminderSchedule(snapshot.data(), today));
       setReady(true);
     }, () => {
       setError("Could not load your saved reminders.");
@@ -1872,10 +1874,10 @@ function Reminders({ onBack }: { onBack: () => void }) {
   }, [today, userId]);
 
   function toggleReminder(index: number) {
-    const next = done.map((value, item) => item === index ? !value : value);
-    setDone(next);
     setError("");
     if (!userId) {
+      const next = done.map((value, item) => item === index ? !value : value);
+      setDone(next);
       try {
         localStorage.setItem(storageKey, JSON.stringify(next));
       } catch {
@@ -1883,15 +1885,25 @@ function Reminders({ onBack }: { onBack: () => void }) {
       }
       return;
     }
+    const next = accountReminders.map((item, itemIndex) =>
+      itemIndex === index ? { ...item, isCompleted: !item.isCompleted } : item
+    );
+    setAccountReminders(next);
     void setDoc(doc(db, "patients", userId, "reminders", "today"), {
-      reminders: REMINDERS.map((reminder, item) => ({ ...reminder, isCompleted: next[item] })),
-      done: next,
-      dateKey: today,
+      ...reminderScheduleData(next, today),
       updatedAt: serverTimestamp(),
     }, { merge: true }).catch(() => {
       setError("Could not save the reminder update.");
     });
   }
+
+  const reminders = userId ? accountReminders.map((item) => ({
+    label: item.title,
+    time: item.time,
+    icon: item.category === "Medicine" ? "💊" : item.category === "Water" ? "💧" : "📅",
+    color: "#3179A8",
+    done: item.isCompleted,
+  })) : REMINDERS.map((item, index) => ({ ...item, done: done[index] }));
 
   return (
     <div className="h-full flex flex-col bg-[#FFFDF1]">
@@ -1907,23 +1919,24 @@ function Reminders({ onBack }: { onBack: () => void }) {
       </div>
       <div className="flex-1 px-5 pt-5 overflow-y-auto flex flex-col gap-3 pb-6">
         {error && <p role="alert" className="text-rose-800">{error}</p>}
-        {REMINDERS.map((r, i) => (
-          <div key={i} className={`bg-white rounded-3xl px-5 py-4 shadow-sm border-2 flex items-center gap-4 transition-all ${done[i] ? "opacity-60 border-gray-100" : "border-[#FEF3C7]"}`}>
-            <div className="w-12 h-12 rounded-2xl flex items-center justify-center shadow-sm" style={{background: done[i] ? "#F5F5F5" : r.color + "22"}}>
+        {ready && reminders.length === 0 && <p>No reminders are available for today.</p>}
+        {reminders.map((r, i) => (
+          <div key={i} className={`bg-white rounded-3xl px-5 py-4 shadow-sm border-2 flex items-center gap-4 transition-all ${r.done ? "opacity-60 border-gray-100" : "border-[#FEF3C7]"}`}>
+            <div className="w-12 h-12 rounded-2xl flex items-center justify-center shadow-sm" style={{background: r.done ? "#F5F5F5" : r.color + "22"}}>
               <span className="text-2xl">{r.icon}</span>
             </div>
             <div className="flex-1">
-              <p className={`font-bold text-base ${done[i] ? "line-through text-[#667066]" : "text-[#182019]"}`}>{r.label}</p>
+              <p className={`font-bold text-base ${r.done ? "line-through text-[#667066]" : "text-[#182019]"}`}>{r.label}</p>
               <p className="text-[#4F5A50] text-sm">{r.time}</p>
             </div>
             <button
               onClick={() => toggleReminder(i)}
               aria-label={r.label}
-              aria-pressed={done[i]}
+              aria-pressed={r.done}
               disabled={!ready}
-              className={`w-10 h-10 rounded-full border-2 flex items-center justify-center transition-all ${done[i] ? "bg-[#2F7D32] border-[#2F7D32]" : "border-gray-200 bg-white"}`}
+              className={`w-10 h-10 rounded-full border-2 flex items-center justify-center transition-all ${r.done ? "bg-[#2F7D32] border-[#2F7D32]" : "border-gray-200 bg-white"}`}
             >
-              {done[i] && <span className="text-white text-lg">✓</span>}
+              {r.done && <span className="text-white text-lg">✓</span>}
             </button>
           </div>
         ))}
@@ -3077,7 +3090,7 @@ export default function App({ practice = false, onExit, onSignOut }: {
       case "patient-home": return <PatientHome onNav={nav} />;
       case "brain-quest":     return <BrainQuest onBack={() => nav(home)} />;
       case "games":
-  return <GamesLibrary onNav={nav} />;
+  return <GamesLibrary onNav={nav} practice={practice} />;
       case "memory-match":
   return <MemoryMatch onBack={() => nav(home)} />;
 

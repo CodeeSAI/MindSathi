@@ -13,8 +13,11 @@ import {
   query,
   where,
   onSnapshot,
+  runTransaction,
+  serverTimestamp,
 } from "firebase/firestore";
 import { auth, db } from "./firebase";
+import { readReminderSchedule, reminderScheduleData } from "./services/reminderSchedule";
 
 import {
   ActiveTab,
@@ -29,7 +32,6 @@ import {
 import {
   INITIAL_PATIENT,
   INITIAL_HEALTH_METRICS,
-  INITIAL_ALERTS,
   INITIAL_COGNITIVE_PROGRESS,
 } from "./data/dementiaData";
 
@@ -78,8 +80,10 @@ export function App({ onSignOut }: { onSignOut: () => void }) {
  const [reminders, setReminders] = useState<ReminderItem[]>([]);
 
   const [alerts, setAlerts] =
-    useState<AlertItem[]>(INITIAL_ALERTS.filter((alert) => alert.type !== "SOS"));
+    useState<AlertItem[]>([]);
   const [assignedPatientId, setAssignedPatientId] = useState<string | null>(null);
+  const [connectionMessage, setConnectionMessage] = useState("Loading your linked patient…");
+  const [actionError, setActionError] = useState("");
 
   const [cognitiveProgress, setCognitiveProgress] =
     useState<CognitiveProgress>(INITIAL_COGNITIVE_PROGRESS);
@@ -99,6 +103,7 @@ export function App({ onSignOut }: { onSignOut: () => void }) {
      ========================================================= */
 
   useEffect(() => {
+  let active = true;
   let unsubscribeGames: (() => void) | undefined;
   let unsubscribeReminders: (() => void) | undefined;
   let unsubscribePatientReport: (() => void) | undefined;
@@ -113,8 +118,6 @@ export function App({ onSignOut }: { onSignOut: () => void }) {
     }
 
     try {
-      console.log("Caretaker UID:", caretaker.uid);
-
       // Find the patient assigned to this caretaker
       const q = query(
         collection(db, "users"),
@@ -124,8 +127,9 @@ export function App({ onSignOut }: { onSignOut: () => void }) {
 
       const snapshot = await getDocs(q);
 
+      if (!active) return;
       if (snapshot.empty) {
-        console.error("No patient linked to caretaker:", caretaker.uid);
+        setConnectionMessage("No patient is linked to this caregiver account.");
         return;
       }
 
@@ -134,12 +138,11 @@ export function App({ onSignOut }: { onSignOut: () => void }) {
       const patientId = patientDoc.id;
       setAssignedPatientId(patientId);
 
-      console.log("Linked patient:", patientId, patientData);
-
       // Show real patient name
       setPatient({
         ...INITIAL_PATIENT,
-        fullName: patientData.name || "Ravi Kumar",
+        fullName: patientData.name || "Linked patient",
+        id: patientId,
       });
 
       unsubscribePatientReport = onSnapshot(
@@ -208,54 +211,7 @@ export function App({ onSignOut }: { onSignOut: () => void }) {
       unsubscribeReminders = onSnapshot(
         reminderRef,
         (reminderSnapshot) => {
-          if (!reminderSnapshot.exists()) {
-            setReminders([]);
-            return;
-          }
-
-          const reminderData = reminderSnapshot.data();
-
-          const rawReminders = Array.isArray(reminderData.reminders)
-            ? reminderData.reminders
-            : [];
-
-          const done = Array.isArray(reminderData.done)
-            ? reminderData.done
-            : [];
-
-          const normalizedReminders = rawReminders.map(
-            (r: any, index: number) => {
-              const label = r.label ?? r.title ?? "Reminder";
-              const lower = String(label).toLowerCase();
-
-              return {
-                id: r.id ?? `r-${index}`,
-                title: label,
-                category: (
-  lower.includes("medication")
-    ? "Medicine"
-    : lower.includes("water") ||
-      lower.includes("hydration")
-    ? "Water"
-    : "Appointment"
-) as "Medicine" | "Water" | "Appointment",
-                time: r.time ?? "",
-                dosageOrDetail:
-                  r.dosageOrDetail ?? label,
-                repeat: r.repeat ?? "Daily",
-                isCompleted: Boolean(
-                  done[index] ?? r.done
-                ),
-              };
-            }
-          );
-
-          setReminders(normalizedReminders);
-
-          console.log(
-            "Real-time reminders updated:",
-            normalizedReminders
-          );
+          setReminders(readReminderSchedule(reminderSnapshot.data()));
         },
         (error) => {
           console.error(
@@ -335,10 +291,8 @@ export function App({ onSignOut }: { onSignOut: () => void }) {
         }
       );
     } catch (error) {
-      console.error(
-        "FAILED TO LOAD CARETAKER DATA:",
-        error
-      );
+      if (active) setConnectionMessage("Could not load the linked patient. Try signing in again.");
+      console.error("Could not load caregiver data:", error);
     }
   };
 
@@ -346,6 +300,7 @@ export function App({ onSignOut }: { onSignOut: () => void }) {
 
   // Clean up Firestore listeners
   return () => {
+    active = false;
     if (unsubscribeGames) {
       unsubscribeGames();
     }
@@ -379,49 +334,33 @@ export function App({ onSignOut }: { onSignOut: () => void }) {
     console.log("Mood:", mood);
   };
 
+  const updateReminders = async (change: (items: ReminderItem[]) => ReminderItem[]) => {
+    if (!assignedPatientId) throw new Error("No linked patient is available.");
+    setActionError("");
+    const schedule = doc(db, "patients", assignedPatientId, "reminders", "today");
+    await runTransaction(db, async (transaction) => {
+      const snapshot = await transaction.get(schedule);
+      const next = change(readReminderSchedule(snapshot.data()));
+      transaction.set(schedule, { ...reminderScheduleData(next), updatedAt: serverTimestamp() }, { merge: true });
+    });
+  };
+
+  const showReminderError = () => setActionError("Could not update the reminders. Check your connection and try again.");
+
   const handleToggleReminder = (id: string) => {
-    setReminders((previous) =>
-      previous.map((reminder) =>
-        reminder.id === id
-          ? {
-              ...reminder,
-              isCompleted:
-                !reminder.isCompleted,
-            }
-          : reminder
-      )
-    );
+    void updateReminders((items) => items.map((item) =>
+      item.id === id ? { ...item, isCompleted: !item.isCompleted } : item
+    )).catch(showReminderError);
   };
 
   const handleDeleteReminder = (id: string) => {
-    setReminders((previous) =>
-      previous.filter(
-        (reminder) => reminder.id !== id
-      )
-    );
+    void updateReminders((items) => items.filter((item) => item.id !== id)).catch(showReminderError);
   };
 
-  const handleSaveReminder = (
-    reminder: ReminderItem
-  ) => {
-    if (editingReminder) {
-      setReminders((previous) =>
-        previous.map((item) =>
-          item.id === reminder.id
-            ? reminder
-            : item
-        )
-      );
-    } else {
-      setReminders((previous) => [
-        reminder,
-        ...previous,
-      ]);
-    }
-
-    setEditingReminder(null);
-    setIsReminderModalOpen(false);
-  };
+  const handleSaveReminder = (reminder: ReminderItem) =>
+    updateReminders((items) => editingReminder
+      ? items.map((item) => item.id === reminder.id ? { ...reminder, isCompleted: item.isCompleted } : item)
+      : [reminder, ...items]);
 
   const handleOpenAddReminderModal = (
     reminder?: ReminderItem
@@ -898,9 +837,13 @@ export function App({ onSignOut }: { onSignOut: () => void }) {
     );
   };
 
-  /* =========================================================
-     RENDER
-     ========================================================= */
+  if (!assignedPatientId) {
+    return <main className="ms-session-message">
+      <h1>Caregiver dashboard</h1>
+      <p role="status">{connectionMessage}</p>
+      <button type="button" className="ms-action" onClick={onSignOut}>Sign out</button>
+    </main>;
+  }
 
   return (
     <div className="ms-app-shell ms-caregiver-shell min-h-screen bg-slate-100 flex flex-col overflow-x-hidden">
@@ -913,6 +856,7 @@ export function App({ onSignOut }: { onSignOut: () => void }) {
         }
       />
 
+      {actionError && <p className="px-4 py-2 text-rose-800" role="alert">{actionError}</p>}
       <div className="flex-1 min-h-0 flex flex-col">
 
         <MobileFrame
@@ -1005,17 +949,15 @@ export function App({ onSignOut }: { onSignOut: () => void }) {
       />
 
       {/* Add Reminder */}
-      <AddReminderModal
+      {isReminderModalOpen && <AddReminderModal
         isOpen={isReminderModalOpen}
         onClose={() => {
           setIsReminderModalOpen(false);
           setEditingReminder(null);
         }}
         onSave={handleSaveReminder}
-        existingReminder={
-          editingReminder
-        }
-      />
+        existingReminder={editingReminder}
+      />}
 
     </div>
 );

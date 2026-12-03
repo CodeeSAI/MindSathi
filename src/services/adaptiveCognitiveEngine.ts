@@ -646,12 +646,12 @@ export async function saveGameTelemetryWithSync(input: GameTelemetryInput): Prom
     ...input,
     patientId,
     timestamp: input.timestamp ?? Date.now(),
-    cognitiveDomain: input.cognitiveDomain || {
+    cognitiveDomain: input.cognitiveDomain || ({
       "memory-match": "Memory",
       "focus-finder": "Attention",
       "daily-life-recall": "Routine Recall",
       "pattern-path": "Pattern Recognition",
-    }[input.gameId],
+    } as const)[input.gameId],
     completionStatus: input.completionStatus || "completed",
   };
 
