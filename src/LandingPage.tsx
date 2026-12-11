@@ -19,10 +19,6 @@ export default function LandingPage({ onSignIn, onPractice, canPractice }: Landi
       <section className="ms-hero" aria-labelledby="landing-title">
         <h1 id="landing-title">A little more connection<br /> in every day.</h1>
         <p>Memory games, daily reminders and a companion called Sahara, all in one familiar place.</p>
-        <div className="ms-entry-actions">
-          <button className="ms-action" onClick={onSignIn}>Open your care space <ArrowRight size={18} aria-hidden="true" /></button>
-          <a href="#everyday-care">Explore caregiver tools</a>
-        </div>
         <div className="ms-hero-card">
           <Brain aria-hidden="true" />
           <div>
@@ -31,7 +27,7 @@ export default function LandingPage({ onSignIn, onPractice, canPractice }: Landi
           </div>
           {canPractice && (
             <button className="ms-action ms-action-light" onClick={onPractice}>
-              Try a memory activity <ArrowRight size={18} aria-hidden="true" />
+              Run offline <ArrowRight size={18} aria-hidden="true" />
             </button>
           )}
         </div>

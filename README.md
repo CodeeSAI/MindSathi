@@ -228,9 +228,3 @@ Bug reports, accessibility improvements, documentation fixes, and practical feat
 *Supporting memory, independence, and more connected caregiving.*
 
 </p>
-
-## Landing page
-
-![MindSathi’s welcome screen with sign-in, practice, and caregiver navigation](docs/screenshots/sprint-landing.png)
-
-**Open your care space** goes to sign-in. **Try a memory activity** opens practice when offline activity access is available on the device.
