@@ -834,7 +834,7 @@ function PatientHome({ onNav }: { onNav: (s: Screen) => void }) {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-xs uppercase tracking-wide font-bold text-violet-800">
-                  Cognitive AI Report
+                  Game Activity Report
                 </p>
 
                 <div className="flex items-baseline gap-2 mt-1">
@@ -1047,7 +1047,7 @@ function PatientHome({ onNav }: { onNav: (s: Screen) => void }) {
             </span>
 
             <h3 className="font-extrabold text-[#182019] mt-3">
-              Sahara.AI
+              Sahara guide
             </h3>
 
             <p className="text-xs text-[#4F5A50] mt-1 leading-snug">

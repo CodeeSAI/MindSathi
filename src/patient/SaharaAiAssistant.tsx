@@ -3,14 +3,8 @@ import { Visual } from "../components/Visual";
 import { useOnline } from "../useOnline";
 import { collection, doc, getDoc, getDocs, onSnapshot } from "firebase/firestore";
 import { auth, db } from "../firebase";
-import {
-  checkSaharaRequestAllowed,
-  startSaharaRequest,
-  completeSaharaRequest,
-  SAHARA_LIMIT_FALLBACK_TEXT,
-} from "../services/apiUsageGuard";
-
 interface CachedPatientContext {
+  uid: string;
   timestamp: number;
   patientName: string;
   pendingReminders: string[];
@@ -138,14 +132,12 @@ export function SaharaAiAssistant({ onNav, onBack, offlineOnly = false }: Sahara
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [inputValue, setInputValue] = useState("");
   const [isListening, setIsListening] = useState(false);
-  const [isProcessing, setIsProcessing] = useState(false);
   const [speechStatusMessage, setSpeechStatusMessage] = useState<string | null>(null);
   const [playingMessageId, setPlayingMessageId] = useState<string | null>(null);
   const [patientName, setPatientName] = useState<string>("Ravi");
   const [pendingReminders, setPendingReminders] = useState<string[]>([]);
   const [playedGames, setPlayedGames] = useState<string[]>([]);
   const [showLanguageDropdown, setShowLanguageDropdown] = useState(false);
-  const [isLimitReached, setIsLimitReached] = useState(false);
 
   const recognitionRef = useRef<any>(null);
   const isRecognizingRef = useRef(false);
@@ -163,15 +155,7 @@ export function SaharaAiAssistant({ onNav, onBack, offlineOnly = false }: Sahara
 
   useEffect(() => {
     scrollToBottom();
-  }, [messages, isListening, isProcessing, speechStatusMessage]);
-
-  // Check initial quota state on mount
-  useEffect(() => {
-    const quota = checkSaharaRequestAllowed();
-    if (!quota.allowed && (quota.reason === "daily_limit" || quota.reason === "global_limit")) {
-      setIsLimitReached(true);
-    }
-  }, []);
+  }, [messages, isListening, speechStatusMessage]);
 
   // Load patient context with in-memory caching to minimize Firestore reads
   useEffect(() => {
@@ -182,7 +166,7 @@ export function SaharaAiAssistant({ onNav, onBack, offlineOnly = false }: Sahara
 
     // Use cached context if fresh (< 3 mins)
     const now = Date.now();
-    if (moduleCachedContext && now - moduleCachedContext.timestamp < CONTEXT_CACHE_TTL_MS) {
+    if (moduleCachedContext?.uid === user.uid && now - moduleCachedContext.timestamp < CONTEXT_CACHE_TTL_MS) {
       setPatientName(moduleCachedContext.patientName);
       setPendingReminders(moduleCachedContext.pendingReminders);
       setPlayedGames(moduleCachedContext.playedGames);
@@ -253,6 +237,7 @@ export function SaharaAiAssistant({ onNav, onBack, offlineOnly = false }: Sahara
         }
 
         moduleCachedContext = {
+          uid: user.uid,
           timestamp: Date.now(),
           patientName: loadedName,
           pendingReminders: loadedReminders,
@@ -361,10 +346,9 @@ export function SaharaAiAssistant({ onNav, onBack, offlineOnly = false }: Sahara
     return undefined;
   };
 
-  // Send a concise message to Sahara using Groq with zero-cost protection
-  const sendMessage = async (userText: string) => {
+  const sendMessage = (userText: string) => {
     const trimmed = userText.trim();
-    if (!trimmed || isProcessing) return;
+    if (!trimmed) return;
 
     stopSpeaking();
     setSpeechStatusMessage(null);
@@ -382,202 +366,21 @@ export function SaharaAiAssistant({ onNav, onBack, offlineOnly = false }: Sahara
     setMessages((prev) => [...prev, userMessage]);
     setInputValue("");
 
-    if (offline) {
-      const action = detectNavigationAction(trimmed);
-      const reply: ChatMessage = {
-        id: `guide-${Date.now()}`,
-        sender: "sahara",
-        text: action
-          ? "You can open that activity while you’re offline."
-          : "I can help you get around in offline mode. Try asking for Memory Match, Picture Recall, or your reminders. AI chat is available online.",
-        timestamp: userMessage.timestamp,
-        ...action,
-      };
-      setMessages((previous) => [...previous, reply]);
-      return;
-    }
-
-    // Guard: daily limit, global limit, cooldown, and in-flight debounce
-    const guardCheck = checkSaharaRequestAllowed();
-    if (!guardCheck.allowed) {
-      if (guardCheck.reason === "daily_limit" || guardCheck.reason === "global_limit") {
-        setIsLimitReached(true);
-      }
-      const quotaReply = guardCheck.message || SAHARA_LIMIT_FALLBACK_TEXT;
-      const limitMessage: ChatMessage = {
-        id: `sahara-quota-${Date.now()}`,
-        sender: "sahara",
-        text: quotaReply,
-        timestamp: new Date().toLocaleTimeString([], {
-          hour: "numeric",
-          minute: "2-digit",
-        }),
-      };
-      setMessages((prev) => [...prev, limitMessage]);
-      return;
-    }
-
-    startSaharaRequest();
-    setIsProcessing(true);
-
-    let fetchSuccess = false;
-
-    try {
-      const apiKey = import.meta.env.VITE_GROQ_API_KEY;
-
-      if (!apiKey) {
-        throw new Error("Sahara is not configured.");
-      }
-
-      const conversationHistory = messages
-        .filter((m) => m.id !== "initial-welcome")
-        .slice(-6)
-        .map((m) => ({
-          role: m.sender === "user" ? ("user" as const) : ("assistant" as const),
-          content: m.text,
-        }));
-
-      const languageName =
-        language === "hi-IN"
-          ? "Hindi"
-          : language === "as-IN"
-          ? "Assamese"
-          : "English";
-
-      const systemInstruction = `You are Sahara, a warm, supportive cognitive-support companion for older adults. Be clear, patient, reassuring, elderly-friendly, and concise; use simple, familiar language and short responses of 1-4 sentences. Be multilingual-friendly and reply in ${languageName}.
-
-You are not a doctor and are not a replacement for professional medical care. Never diagnose a condition or invent medicines, doses, appointments, doctors, or medical results. For emergencies, encourage the person to contact their caregiver, local emergency services, or a medical professional. Never claim that you contacted anyone.
-
-Patient context:
-- Name: ${patientName}
-- Selected language: ${languageName}
-- Pending reminders today: ${pendingReminders.length > 0 ? pendingReminders.join("; ") : "None"}
-- Games completed today: ${playedGames.length > 0 ? playedGames.join("; ") : "None"}
-- Current date and time: ${new Date().toLocaleString([], { dateStyle: "full", timeStyle: "short" })}
-
-Help with the supplied reminders, cognitive games, daily routines, and Memory Garden. Use only the context above and the conversation; do not make up personal details.`;
-
-      const requestMessages = [
-        { role: "system" as const, content: systemInstruction },
-        ...conversationHistory,
-        { role: "user" as const, content: trimmed },
-      ];
-
-      const runGroqFetch = async (): Promise<string> => {
-        const controller = new AbortController();
-        const timeoutId = window.setTimeout(() => controller.abort(), 20000);
-
-        try {
-          const response = await fetch(
-            "https://api.groq.com/openai/v1/chat/completions",
-            {
-              method: "POST",
-              headers: {
-                "Content-Type": "application/json",
-                Authorization: `Bearer ${apiKey}`,
-              },
-              body: JSON.stringify({
-                model: "openai/gpt-oss-20b",
-                messages: requestMessages,
-                max_completion_tokens: 240,
-                temperature: 0.6,
-              }),
-              signal: controller.signal,
-            }
-          );
-
-          if (!response.ok) {
-            const status = response.status;
-            // 401, 403, and 429 are strictly non-retryable
-            const nonRetryable = status === 401 || status === 403 || status === 429;
-            const error = new Error(`Groq request failed with status ${status}`);
-            (error as any).status = status;
-            (error as any).nonRetryable = nonRetryable;
-            throw error;
-          }
-
-          const result: {
-            choices?: { message?: { content?: unknown } }[];
-          } = await response.json();
-          const content = result.choices?.[0]?.message?.content;
-          return typeof content === "string" ? content.trim() : "";
-        } finally {
-          window.clearTimeout(timeoutId);
-        }
-      };
-
-      let generatedText = "";
-      try {
-        generatedText = await runGroqFetch();
-        fetchSuccess = true;
-      } catch (firstErr: any) {
-        if (firstErr?.nonRetryable) {
-          throw firstErr;
-        }
-        // At most 1 controlled retry for transient network / 5xx error
-        console.warn("Transient Groq failure, attempting 1 controlled retry...");
-        try {
-          generatedText = await runGroqFetch();
-          fetchSuccess = true;
-        } catch (retryErr) {
-          throw retryErr;
-        }
-      }
-
-      const replyText =
-        generatedText ||
-        "I am right here with you. How can I help you today?";
-
-      const navAction = detectNavigationAction(
-        `${trimmed} ${replyText}`
-      );
-
-      const aiMessage: ChatMessage = {
-        id: `sahara-${Date.now()}`,
-        sender: "sahara",
-        text: replyText,
-        timestamp: new Date().toLocaleTimeString([], {
-          hour: "numeric",
-          minute: "2-digit",
-        }),
-        targetScreen: navAction?.targetScreen,
-        actionLabel: navAction?.actionLabel,
-      };
-
-      setMessages((prev) => [...prev, aiMessage]);
-
-      // Automatically read Sahara's response aloud
-      setTimeout(() => {
-        speakMessage(aiMessage.id, aiMessage.text);
-      }, 150);
-    } catch (err: any) {
-      console.warn("Sahara reply unavailable; using friendly fallback.");
-
-      const is429 = err?.status === 429;
-      const fallbackReply = is429
-        ? "AI help is currently busy. Please take your time and try again in a little while."
-        : language === "hi-IN"
-        ? "मैं आपके साथ हूँ। कृपया थोड़ी देर बाद फिर से पूछें।"
-        : language === "as-IN"
-        ? "মই আপোনাৰ লগত আছোঁ। অলপ পিছত আকৌ সোধক।"
-        : "I am right here with you. Please try again in a moment.";
-
-      const errorMessage: ChatMessage = {
-        id: `sahara-error-${Date.now()}`,
-        sender: "sahara",
-        text: fallbackReply,
-        timestamp: new Date().toLocaleTimeString([], {
-          hour: "numeric",
-          minute: "2-digit",
-        }),
-      };
-
-      setMessages((prev) => [...prev, errorMessage]);
-    } finally {
-      completeSaharaRequest(fetchSuccess);
-      setIsProcessing(false);
-    }
+    const action = detectNavigationAction(trimmed);
+    const reply = action?.targetScreen === "reminders" && pendingReminders.length > 0
+      ? pendingReminders.join("; ")
+      : action
+        ? language === "hi-IN" ? "यह गतिविधि खोलें।" : language === "as-IN" ? "এই কাৰ্যকলাপটো খোলক।" : "Open this activity below."
+        : language === "hi-IN" ? "किसी खेल या रिमाइंडर के बारे में पूछें।" : language === "as-IN" ? "এটা খেল বা সোঁৱৰণীৰ বিষয়ে সোধক।" : "Try asking for Memory Match, Picture Recall, or your reminders.";
+    setMessages((previous) => [...previous, {
+      id: `guide-${Date.now()}`,
+      sender: "sahara",
+      text: reply,
+      timestamp: userMessage.timestamp,
+      ...action,
+    }]);
   };
+
   // Start speech recognition
   const startListening = () => {
     if (offline) {
@@ -717,12 +520,12 @@ Help with the supplied reminders, cognitive games, daily routines, and Memory Ga
               <div>
                 <div className="flex items-center gap-1.5">
                   <h1 className="text-white text-lg font-black tracking-tight leading-none">
-                    {offline ? "Sahara guide" : "Sahara AI"}
+                    Sahara guide
                   </h1>
                   <span aria-hidden="true" className={`w-2 h-2 rounded-full ${offline ? "bg-amber-300" : "bg-emerald-400 animate-pulse"}`} />
                 </div>
                 <p className="text-[#EAF5E8] text-xs font-medium mt-0.5">
-                  {offline ? "Offline activity guide" : "Your memory companion"}
+                  On-device activity guide
                 </p>
               </div>
             </div>
@@ -784,14 +587,6 @@ Help with the supplied reminders, cognitive games, daily routines, and Memory Ga
           </div>
         </div>
       </div>
-
-      {/* Friendly Cost Safety Indicator if daily quota reached */}
-      {isLimitReached && (
-        <div className="mx-4 mt-2 px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-200/80 text-amber-900 text-xs font-medium flex items-center gap-2 shadow-xs animate-fade-in">
-          <AlertCircle className="w-4 h-4 text-amber-600 flex-shrink-0" />
-          <span>AI limit reached for today. You can still play all games and check reminders.</span>
-        </div>
-      )}
 
       {/* ─── CHAT MESSAGES STREAM ─── */}
       <div className="flex-1 overflow-y-auto px-4 py-3.5 space-y-3.5 custom-scrollbar">
@@ -880,19 +675,7 @@ Help with the supplied reminders, cognitive games, daily routines, and Memory Ga
         })}
 
         {/* AI Typing / Processing indicator */}
-        {isProcessing && (
-          <div className="flex items-center gap-2 text-slate-500 animate-fade-in pl-1">
-            <div className="w-7 h-7 rounded-full bg-[#D9F4F1] flex items-center justify-center text-[#2E7D73]">
-              <Brain className="w-4 h-4 animate-spin-slow" />
-            </div>
-            <div className="ms-glass ms-glass--blue border border-[#D9F4F1] rounded-2xl px-3.5 py-2.5 rounded-tl-xs flex items-center gap-1.5 shadow-xs">
-              <span className="ms-typing-dot w-2 h-2 rounded-full bg-sky-500 animate-bounce" style={{ animationDelay: "0ms" }} />
-              <span className="ms-typing-dot w-2 h-2 rounded-full bg-sky-500 animate-bounce" style={{ animationDelay: "150ms" }} />
-              <span className="ms-typing-dot w-2 h-2 rounded-full bg-sky-500 animate-bounce" style={{ animationDelay: "300ms" }} />
-              <span className="text-xs font-semibold text-[#2E7D73] ml-1.5">{currentLangConfig.processing}</span>
-            </div>
-          </div>
-        )}
+
 
         {/* Speech Error / Status Notice */}
         {speechStatusMessage && !isListening && (
@@ -919,7 +702,7 @@ Help with the supplied reminders, cognitive games, daily routines, and Memory Ga
           <button
             key={i}
             onClick={() => sendMessage(sugg.prompt)}
-            disabled={isProcessing || isListening}
+            disabled={isListening}
             className={`ms-quick-action ms-glass ${i % 2 === 0 ? "ms-glass--purple" : "ms-glass--peach"} inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-[#2E7D73] text-xs font-bold border border-[#D9F4F1] shadow-xs active:scale-95 flex-shrink-0 disabled:opacity-50`}
           >
             {sugg.label}
@@ -973,7 +756,6 @@ Help with the supplied reminders, cognitive games, daily routines, and Memory Ga
           <button
             type="button"
             onClick={isListening ? cancelListening : startListening}
-            disabled={isProcessing}
             className={`w-13 h-13 rounded-full flex items-center justify-center flex-shrink-0 transition-all shadow-md active:scale-95 ${
               isListening
                 ? "bg-emerald-700 text-white scale-105 ring-4 ring-emerald-200"
@@ -997,14 +779,14 @@ Help with the supplied reminders, cognitive games, daily routines, and Memory Ga
               onChange={(e) => setInputValue(e.target.value)}
               aria-label="Message Sahara"
               placeholder={offline ? "Ask for a game or your reminders…" : currentLangConfig.placeholder}
-              disabled={isListening || isProcessing}
+              disabled={isListening}
               className="w-full bg-[#F8FAFB] border border-slate-300 focus:border-[#2E7D73] focus:bg-white rounded-full pl-4 pr-11 py-3 text-sm text-[#2C3E50] placeholder-slate-400 focus:outline-hidden transition-all disabled:opacity-60"
             />
 
             {/* SEND BUTTON */}
             <button
               type="submit"
-              disabled={!inputValue.trim() || isListening || isProcessing}
+              disabled={!inputValue.trim() || isListening}
               className="absolute right-1 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-[#2E7D73] disabled:bg-slate-200 text-white flex items-center justify-center transition-all active:scale-95 disabled:cursor-not-allowed"
               aria-label="Send message"
             >

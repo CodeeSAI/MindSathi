@@ -574,7 +574,7 @@ export function App({ onSignOut }: { onSignOut: () => void }) {
               <div>
 
                 <p className="text-[10px] uppercase tracking-wide font-semibold text-emerald-800">
-                  Cognitive AI Report
+                  Game Activity Report
                 </p>
 
                 <div className="flex items-baseline gap-2">

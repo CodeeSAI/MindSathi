@@ -12,7 +12,6 @@ MindSathi brings cognitive activities, a conversational memory companion, everyd
 <p align="center">
   <a href="https://github.com/CodeeSAI/MindSathi"><img src="https://img.shields.io/badge/Project-MindSathi-2E7D32?style=flat-square" alt="MindSathi project"></a>
   <img src="https://img.shields.io/badge/Web-React%20%7C%20TypeScript-3178C6?style=flat-square" alt="React and TypeScript">
-  <img src="https://img.shields.io/badge/AI-Groq%20API-F55036?style=flat-square" alt="Groq API">
   <img src="https://img.shields.io/badge/Backend-Firebase-FFCA28?style=flat-square" alt="Firebase">
 </p>
 
@@ -146,7 +145,7 @@ The diagram shows the product concept; exact behavior depends on the current imp
 | Layer | Technology |
 |---|---|
 | Web application | React, TypeScript, Vite |
-| AI companion | **Groq API** |
+| Activity guide and reports | **On-device guidance and activity summaries** |
 | Authentication and data | Firebase Authentication, Cloud Firestore |
 | Caregiver mobile application | Flutter |
 | Styling and components | Tailwind CSS, Lucide |
@@ -201,7 +200,7 @@ MindSathi/
 
 - Use synthetic data for demonstrations and screenshots.
 - Never commit real patient information, API keys, access tokens, or private credentials.
-- Keep Groq API credentials on the server side in production; do not expose a secret API key in browser code or a public repository.
+- Sahara guidance and game activity summaries run locally. The app does not send chat, reminders, or game histories to a text-generation provider.
 - Review Firebase authentication, database rules, access permissions, and deployment configuration before public release.
 - AI-generated responses can be inaccurate and should not be treated as medical advice.
 - MindSathi does not diagnose dementia or replace professional healthcare.

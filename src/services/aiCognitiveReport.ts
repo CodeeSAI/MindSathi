@@ -1,10 +1,7 @@
 import { doc, getDoc, serverTimestamp, setDoc } from "firebase/firestore";
 import { db } from "../firebase";
-import { checkReportGenerationAllowed, recordReportGeneration } from "./apiUsageGuard";
 
-const COGNITIVE_REPORT_VERSION = "cognitive-report-v2";
-const GROQ_ENDPOINT = "https://api.groq.com/openai/v1/chat/completions";
-const GROQ_MODEL = "openai/gpt-oss-20b";
+const COGNITIVE_REPORT_VERSION = "cognitive-report-v3";
 
 export type CognitiveTrend = "improving" | "declining" | "stable" | "insufficient_data";
 
@@ -365,203 +362,32 @@ export function calculateCognitiveReportMetrics(
   };
 }
 
-export async function generateCognitiveAIReport(
-  gameHistory: readonly CognitiveGameHistoryEntry[],
-  patientFirstName: string,
-  metrics = calculateCognitiveReportMetrics(gameHistory)
-): Promise<CognitiveAIContent | null> {
-  const apiKey = import.meta.env.VITE_GROQ_API_KEY;
-  if (!apiKey || gameHistory.length === 0) return Promise.resolve(null);
-
-  const quotaCheck = checkReportGenerationAllowed();
-  if (!quotaCheck.allowed) {
-    console.warn(`[CognitiveAIReport] ${quotaCheck.message}`);
-    return null;
-  }
-
-  const knownDomains = metrics.domainMetrics.map((domain) => domain.domain);
-  const performanceInput = {
-    patientFirstName,
-    overallScore: metrics.overallScore,
-    totalSessions: metrics.totalSessions,
-    completedSessions: metrics.completedSessions,
-    completionRate: metrics.completionRate,
-    overallAccuracy: metrics.overallAccuracy,
-    totalStars: metrics.totalStars,
-    trend: metrics.trend,
-    recentPerformance: metrics.recentPerformance,
-    domains: metrics.domainMetrics,
-    strongestDomains: metrics.strongestDomains,
-    practiceDomains: metrics.practiceDomains,
-    recentSessions: metrics.recentSessions,
-  };
-
-  const systemMessage = `You write concise, supportive cognitive-game performance reports for older adults. Use plain, reassuring language and address the person by their first name when natural. This is not a medical assessment. Never diagnose or make medical claims.
-
-Use only the supplied observed metrics. Do not invent scores, counts, accuracy, dates, strengths, weaknesses, or trends. The deterministic trend is authoritative: explain only that trend. If trend is insufficient_data, state that there is not enough dated activity to identify a trend. If strongestDomains or practiceDomains is empty, return an empty strengths or areasToImprove array respectively. For insufficient activity, do not claim strengths or weaker areas. Every recommendation must refer to a game or domain in the supplied data. Do not include numeric scores or counts in prose; the dashboard displays those deterministic values separately.
-
-Return one JSON object with exactly these fields: summary (string, no more than 320 characters), strengths (array of up to 3 objects with exact domain and a short observation), areasToImprove (same shape), personalizedRecommendations (array of 1-3 short strings), trendExplanation (string, no more than 220 characters), domainInsights (one short observation for every supplied domain, using its exact name), and encouragement (string, no more than 180 characters). For each strength, domain must be one of strongestDomains. For each areaToImprove, domain must be one of practiceDomains. Never output medical diagnoses or claims.`;
-
-  const userMessage = `Observed cognitive-game performance metrics:\n${JSON.stringify(performanceInput)}`;
-
-  const callGroqWithProtection = async (retryCount = 0): Promise<Response | null> => {
-    const controller = new AbortController();
-    const timeoutId = window.setTimeout(() => controller.abort(), 18000);
-
-    try {
-      const response = await fetch(GROQ_ENDPOINT, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${apiKey}`,
-        },
-        body: JSON.stringify({
-          model: GROQ_MODEL,
-          messages: [
-            { role: "system", content: systemMessage },
-            { role: "user", content: userMessage },
-          ],
-          response_format: { type: "json_object" },
-          max_completion_tokens: 800,
-          temperature: 0.2,
-        }),
-        signal: controller.signal,
-      });
-
-      // Do NOT retry 401, 403, 429
-      if (response.status === 401 || response.status === 403 || response.status === 429) {
-        console.warn(`[CognitiveAIReport] Groq responded with status ${response.status}. Fallback preserved.`);
-        return response;
-      }
-
-      if (!response.ok && retryCount === 0 && response.status >= 500) {
-        // At most 1 controlled retry for transient 5xx server failures
-        await new Promise((res) => setTimeout(res, 1200));
-        return callGroqWithProtection(1);
-      }
-
-      return response;
-    } catch (err: any) {
-      if (retryCount === 0 && err?.name !== "AbortError") {
-        await new Promise((res) => setTimeout(res, 1000));
-        return callGroqWithProtection(1);
-      }
-      return null;
-    } finally {
-      window.clearTimeout(timeoutId);
-    }
-  };
-
-  try {
-    const response = await callGroqWithProtection();
-    if (!response || !response.ok) {
-      return null;
-    }
-    const result = await response.json();
-    const content = result.choices?.[0]?.message?.content;
-    if (typeof content !== "string" || content.length > 12000) return null;
-    const cleaned = content.replace(/^```json\s*/i, "").replace(/\s*```$/i, "").trim();
-    const validated = validateCognitiveAIContent(JSON.parse(cleaned), metrics, knownDomains);
-    if (validated) {
-      recordReportGeneration();
-    }
-    return validated;
-  } catch {
-    console.warn("Personalized cognitive report unavailable; keeping the last valid report.");
-    return null;
-  }
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-function readShortText(value: unknown, maxLength: number): string | null {
-  if (typeof value !== "string") return null;
-  const text = value.trim();
-  if (
-    !text ||
-    text.length > maxLength ||
-    /\d/.test(text) ||
-    /\b(dementia|diagnos(?:is|e|ed)|cognitive impairment|medical condition|disease)\b/i.test(text)
-  ) {
-    return null;
-  }
-  return text;
-}
-
-function readObservations(
-  value: unknown,
-  allowedDomains: string[],
-  maxItems: number
-): CognitiveReportObservation[] | null {
-  if (!Array.isArray(value) || value.length > maxItems) return null;
-  const observations: CognitiveReportObservation[] = [];
-  for (const item of value) {
-    if (!isRecord(item) || typeof item.domain !== "string" || !allowedDomains.includes(item.domain)) return null;
-    const observation = readShortText(item.observation, 220);
-    if (!observation) return null;
-    observations.push({ domain: item.domain, observation });
-  }
-  if (new Set(observations.map((item) => item.domain)).size !== observations.length) return null;
-  return observations;
-}
-
-function validateCognitiveAIContent(
-  value: unknown,
-  metrics: CognitiveReportMetrics,
-  knownDomains: string[]
-): CognitiveAIContent | null {
-  if (!isRecord(value)) return null;
-  const summary = readShortText(value.summary, 320);
-  const encouragement = readShortText(value.encouragement, 180);
-  const rawTrendExplanation = readShortText(value.trendExplanation, 220);
-  const strengths = readObservations(value.strengths, metrics.strongestDomains, 3);
-  const areasToImprove = readObservations(value.areasToImprove, metrics.practiceDomains, 3);
-  const domainInsights = readObservations(value.domainInsights, knownDomains, 12);
-  const recommendations = value.personalizedRecommendations;
-
-  if (
-    !summary ||
-    !encouragement ||
-    !rawTrendExplanation ||
-    !strengths ||
-    !areasToImprove ||
-    !domainInsights ||
-    !Array.isArray(recommendations) ||
-    recommendations.length < 1 ||
-    recommendations.length > 3 ||
-    domainInsights.length !== knownDomains.length ||
-    !knownDomains.every((domain) => domainInsights.some((item) => item.domain === domain))
-  ) return null;
-
-  const allowedRecommendationTerms = metrics.domainMetrics.map((domain) => domain.domain);
-  for (const game of metrics.recentSessions) allowedRecommendationTerms.push(game.game);
-  const safeRecommendations: string[] = [];
-  for (const recommendation of recommendations) {
-    const text = readShortText(recommendation, 180);
-    if (!text || !allowedRecommendationTerms.some((term) => text.toLowerCase().includes(term.toLowerCase()))) {
-      return null;
-    }
-    safeRecommendations.push(text);
-  }
-
-  if (metrics.trend === "improving" && !/improv|higher|increase|upward|stronger/i.test(rawTrendExplanation)) return null;
-  if (metrics.trend === "declining" && !/declin|lower|decrease|downward|weaker/i.test(rawTrendExplanation)) return null;
-  if (metrics.trend === "stable" && !/stable|steady|similar|consistent|remain/i.test(rawTrendExplanation)) return null;
-
-  const trendExplanation = metrics.trend === "insufficient_data"
-    ? "There is not enough dated activity to identify a performance trend yet."
-    : rawTrendExplanation;
-
+function buildCognitiveReportContent(metrics: CognitiveReportMetrics): CognitiveAIContent {
+  const trendExplanation = {
+    improving: "Recent game scores are higher than earlier scores.",
+    declining: "Recent game scores are lower than earlier scores.",
+    stable: "Recent game scores are similar to earlier scores.",
+    insufficient_data: "There is not enough dated activity to identify a game performance trend.",
+  }[metrics.trend];
   return {
-    summary,
-    strengths,
-    areasToImprove,
-    personalizedRecommendations: safeRecommendations,
+    summary: "This report summarizes the recorded game sessions, accuracy, and activity over time.",
+    strengths: metrics.strongestDomains.slice(0, 3).map(domain => ({
+      domain,
+      observation: "This was among your highest-scoring game categories.",
+    })),
+    areasToImprove: metrics.practiceDomains.slice(0, 3).map(domain => ({
+      domain,
+      observation: "Try another activity in this category at a comfortable pace.",
+    })),
+    personalizedRecommendations: metrics.practiceDomains.length
+      ? metrics.practiceDomains.slice(0, 3).map(domain => `Choose an activity in ${domain} to practice.`)
+      : ["Revisit a game you enjoy when you feel ready."],
     trendExplanation,
-    domainInsights,
-    encouragement,
+    domainInsights: metrics.domainMetrics.map(({ domain, trend }) => ({
+      domain,
+      observation: trend === "insufficient_data" ? "More dated sessions are needed for a trend." : `Recorded scores show a ${trend === "stable" ? "steady" : trend === "improving" ? "rising" : "falling"} trend.`,
+    })),
+    encouragement: "Practice at your own pace and take breaks whenever you need them.",
   };
 }
 
@@ -600,7 +426,7 @@ export async function syncCanonicalCognitiveAIReport(
   const pending = pendingReportSyncs.get(requestKey);
   if (pending) return pending;
 
-  const cachedFingerprintKey = `mindsathi_report_fp_${patientId}`;
+  const cachedFingerprintKey = `mindsathi_report_fp_${COGNITIVE_REPORT_VERSION}_${patientId}`;
   try {
     if (localStorage.getItem(cachedFingerprintKey) === sourceFingerprint) {
       return;
@@ -624,14 +450,9 @@ export async function syncCanonicalCognitiveAIReport(
     }
     if (latestReportFingerprints.get(patientId) !== sourceFingerprint) return;
 
-    const patientData = patientSnapshot.data();
-    const patientFirstName = String(patientData?.name || patientData?.fullName || "")
-      .trim()
-      .split(/\s+/)[0]
-      .slice(0, 40);
     const metrics = calculateCognitiveReportMetrics(gameHistory);
-    const content = await generateCognitiveAIReport(gameHistory, patientFirstName, metrics);
-    if (!content || latestReportFingerprints.get(patientId) !== sourceFingerprint) return;
+    const content = buildCognitiveReportContent(metrics);
+    if (latestReportFingerprints.get(patientId) !== sourceFingerprint) return;
 
     const report: CognitiveAIReport = {
       reportVersion: COGNITIVE_REPORT_VERSION,
